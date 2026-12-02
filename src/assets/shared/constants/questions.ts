@@ -26,8 +26,8 @@ export interface QuestionAnswer {
   questionId: string;
   answer: string | string[];
   status: QuestionStatusEnum;
-  questionText: string; // додано — потрібно для екрана результатів
-  result?: AnswerResponse; // додано — повна відповідь бекенду для skipped немає result
+  questionText: string;
+  result?: AnswerResponse;
 }
 
 export interface SessionType {

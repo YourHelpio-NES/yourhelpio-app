@@ -1,19 +1,12 @@
 import styled from 'styled-components';
-import type {
-  AchievementNotification,
-  Notification,
-  ReminderNotification,
-  ReplyNotification,
-} from '../assets/shared/constants/notification';
+import { useNavigate } from 'react-router-dom';
+import type { Notification } from '../api/notifications/notifications.api';
 import { getRelativeTime } from '../assets/shared/utils/notification.helper';
-import { ArrowIcon } from '../assets/images/icons/arrow-icon';
 import { SmallText, TextBody } from '../assets/styles/typography';
 import { Button } from './button';
 import { COLORS } from '../assets/styles/colors';
-
 import bellIcon from '../assets/images/icons/bell-icon.png';
 import graphicIcon from '../assets/images/icons/graphics-icon.png';
-import incomeMailIcon from '../assets/images/icons/income-mail-icon.png';
 import { BREAKPOINTS, media } from '../assets/styles/breakpoints';
 
 const Card = styled.div`
@@ -52,93 +45,73 @@ const CardFooter = styled.div`
   flex-wrap: wrap;
 `;
 
-const ReminderFooter = ({ n }: { n: ReminderNotification }) => (
-  <>
-    <Button
-      $type="text"
-      $bgColor={'transparent'}
-      $txtColor={COLORS.primary}
-      $brColor={COLORS.secondary}
-      onClick={() => window.location.assign(n.actionUrl)}
-    >
-      <SmallText $medium>{n.recommendedLabel}</SmallText>
-    </Button>
-    <Button
-      $type="small"
-      $bgColor={COLORS.secondary}
-      $brColor={COLORS.secondary}
-      onClick={() => window.location.assign(n.actionUrl)}
-    >
-      <SmallText>Перейти</SmallText>
-    </Button>
-  </>
-);
-
-const AchievementFooter = ({ n }: { n: AchievementNotification }) => (
-  <>
-    <Button
-      $bgColor={COLORS.lighterBg}
-      $txtColor={COLORS.text}
-      $brColor={COLORS.secondary}
-      width="auto"
-      $type={'small'}
-    >
-      <SmallText>{n.courseTitle}</SmallText>
-    </Button>
-    <Button
-      $type="small"
-      $bgColor={COLORS.secondary}
-      $brColor={COLORS.secondary}
-      onClick={() => window.location.assign(n.actionUrl)}
-    >
-      <SmallText>Перейти</SmallText>
-    </Button>
-  </>
-);
-
-const ReplyFooter = ({ n }: { n: ReplyNotification }) => (
-  <Button
-    $type="small"
-    $bgColor={COLORS.secondary}
-    $brColor={COLORS.secondary}
-    onClick={() => window.location.assign(n.replyUrl)}
-  >
-    <SmallText>Переглянути відповідь</SmallText>
-    <ArrowIcon color={COLORS.background} direction="right" size={16} />
-  </Button>
-);
-
-const NOTIFICATION_CONFIG: Record<
-  Notification['type'],
-  { icon: string; getTitle: (n: Notification) => string }
-> = {
-  reminder: {
-    icon: bellIcon,
-    getTitle: (n) => `Повторіть тему "${(n as AchievementNotification).topicTitle}"`,
-  },
-  achievement: {
-    icon: graphicIcon,
-    getTitle: (n) => `Ви завершили тему "${(n as AchievementNotification).topicTitle}"`,
-  },
-  reply: { icon: incomeMailIcon, getTitle: () => 'Вам відповіли на питання' },
-};
-
-export const NotificationCard = ({ notification: n }: { notification: Notification }) => {
-  const { icon, getTitle } = NOTIFICATION_CONFIG[n.type];
+export const NotificationCard = ({
+  notification,
+  isTeacher,
+  isUpdating,
+  onMarkRead,
+}: {
+  notification: Notification;
+  isTeacher: boolean;
+  isUpdating: boolean;
+  onMarkRead: () => void;
+}) => {
+  const navigate = useNavigate();
+  const courseId = notification.payload?.course_id;
+  const topicId = notification.payload?.topic_id;
+  const coursePath = isTeacher && courseId ? `/teacher/courses/${courseId}` : undefined;
+  const topicUrl =
+    notification.type === 'TOPIC_READY' && coursePath && topicId
+      ? `${coursePath}/topics/details?id=${topicId}`
+      : undefined;
+  const suggestionsUrl =
+    notification.type === 'TOPIC_SUGGESTIONS_READY' && coursePath
+      ? `${coursePath}/materials`
+      : undefined;
 
   return (
     <Card>
       <CardHeader>
-        <CardIcon aria-hidden="true" src={icon} />
-        <TextBody $medium>{getTitle(n)}</TextBody>
-        <SmallText className="ms-auto text-nowrap">{getRelativeTime(n.timestamp)}</SmallText>
+        <CardIcon
+          aria-hidden="true"
+          src={notification.type === 'GENERAL' ? bellIcon : graphicIcon}
+        />
+        <TextBody $medium>{notification.message}</TextBody>
+        <SmallText className="ms-auto text-nowrap">
+          {getRelativeTime(notification.created_at)}
+        </SmallText>
       </CardHeader>
 
-      <CardFooter>
-        {n.type === 'reminder' && <ReminderFooter n={n} />}
-        {n.type === 'achievement' && <AchievementFooter n={n} />}
-        {n.type === 'reply' && <ReplyFooter n={n} />}
-      </CardFooter>
+      {(topicUrl || suggestionsUrl || !notification.is_read) && (
+        <CardFooter>
+          {topicUrl && (
+            <Button
+              $type="small"
+              $bgColor={'transparent'}
+              $txtColor={COLORS.accent}
+              onClick={() => navigate(topicUrl)}
+            >
+              <SmallText>Переглянути тему</SmallText>
+            </Button>
+          )}
+          {suggestionsUrl && (
+            <Button
+              $type="small"
+              $bgColor={'transparent'}
+              $txtColor={COLORS.accent}
+              $brColor={COLORS.accent}
+              onClick={() => navigate(suggestionsUrl)}
+            >
+              <SmallText>Переглянути пропозиції</SmallText>
+            </Button>
+          )}
+          {!notification.is_read && (
+            <Button $type="small" disabled={isUpdating} onClick={onMarkRead}>
+              <SmallText>Позначити як прочитане</SmallText>
+            </Button>
+          )}
+        </CardFooter>
+      )}
     </Card>
   );
 };

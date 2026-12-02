@@ -1,9 +1,72 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { coursesApi, teacherAnalyticsApi } from '../../../api/courses/courses.api';
-import type { CourseEntity, TeacherCourseAnalytics } from '../../../api/courses/courses.types';
-import showToast from '../../../components/toast/show';
-import { ToastTypeEnum } from '../constants/custom-toast';
-import { getErrorMessage } from '../utils/getErrorMessage';
+import type { CourseEntity } from '../../../api/courses/courses.types';
+import { courseTopicsKey } from './useCourseTopicsList';
+import { useAuthStore } from '../../../store/auth.store';
+
+const emptyCourses: CourseEntity[] = [];
+export const teacherCoursesKey = (userId: number | undefined) =>
+  ['teacher-courses', userId] as const;
+
+export function useTeacherCourses() {
+  const client = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id);
+  const query = useQuery({
+    queryKey: teacherCoursesKey(userId),
+    queryFn: async ({ signal }) => {
+      const { data } = await coursesApi.getMy(signal);
+      const courses: CourseEntity[] = [];
+
+      for (const course of data.courses) {
+        const resolvedCourse = { ...course };
+
+        if (course.topics_count == null) {
+          try {
+            const topics = await client.fetchQuery({
+              queryKey: courseTopicsKey(userId, course.id),
+              queryFn: async ({ signal: topicsSignal }) =>
+                (await coursesApi.getTopics(course.id, topicsSignal)).data,
+              staleTime: 30_000,
+              retry: false,
+            });
+            signal.throwIfAborted();
+            resolvedCourse.topics_count = topics.length;
+          } catch {
+            signal.throwIfAborted();
+            resolvedCourse.topics_count = null;
+          }
+        }
+
+        if (course.students_count == null) {
+          try {
+            const students = await client.fetchQuery({
+              queryKey: ['course-students', userId, course.id],
+              queryFn: async ({ signal: studentsSignal }) =>
+                (await coursesApi.getStudents(course.id, studentsSignal)).data.students,
+              staleTime: 30_000,
+              retry: false,
+            });
+            signal.throwIfAborted();
+            resolvedCourse.students_count = students.length;
+          } catch {
+            signal.throwIfAborted();
+            resolvedCourse.students_count = null;
+          }
+        }
+
+        courses.push(resolvedCourse);
+      }
+
+      return courses;
+    },
+    enabled: userId !== undefined,
+    staleTime: 30_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  return { ...query, courses: query.data ?? emptyCourses, isLoading: query.isPending };
+}
 
 export const RANK_LABELS: Record<string, string> = {
   NOVICE: 'Новачок',
@@ -13,37 +76,29 @@ export const RANK_LABELS: Record<string, string> = {
 };
 
 export const useTeacherDashboard = (courseId: number | null) => {
-  const [data, setData] = useState<TeacherCourseAnalytics | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const userId = useAuthStore((state) => state.user?.id);
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: ['teacher-analytics', userId, courseId],
+    queryFn: async ({ signal }) =>
+      (await teacherAnalyticsApi.getCourseAnalytics(courseId!, signal)).data,
+    enabled: userId !== undefined && !!courseId,
+    staleTime: 30_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
-  const fetchData = useCallback(async () => {
-    if (!courseId) return;
-    setIsLoading(true);
-    try {
-      const { data } = await teacherAnalyticsApi.getCourseAnalytics(courseId);
-      setData(data);
-    } catch (err: unknown) {
-      showToast(
-        ToastTypeEnum.ERROR,
-        'Помилка',
-        getErrorMessage(err, 'Не вдалося завантажити аналітику')
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [courseId]);
+  const hasTopicProgress = Boolean(data?.heatmap.some((student) => student.topics.length > 0));
 
-  useEffect(() => {
-    const load = async () => {
-      await fetchData();
-    };
+  const hasGradeData = hasTopicProgress && Boolean(data?.grade_vs_rank.length);
 
-    load();
-  }, [fetchData]);
+  const averageProgress = useMemo(() => {
+    const topics = data?.heatmap.flatMap((row) => row.topics) ?? [];
+    if (!topics.length) return null;
+    return Math.round(topics.reduce((sum, topic) => sum + topic.progress_pct, 0) / topics.length);
+  }, [data]);
 
   const studentsCount = data?.heatmap.length ?? 0;
 
-  // розподіл оцінок 1-5
   const gradeDistribution = useMemo(() => {
     if (!data) return [];
     return [1, 2, 3, 4, 5].map((grade) => ({
@@ -53,12 +108,13 @@ export const useTeacherDashboard = (courseId: number | null) => {
   }, [data]);
 
   const averageGrade = useMemo(() => {
-    if (!data || data.grade_vs_rank.length === 0) return 0;
-    const sum = data.grade_vs_rank.reduce((acc, s) => acc + s.grade, 0);
-    return Math.round((sum / data.grade_vs_rank.length) * 10) / 10;
-  }, [data]);
+    if (!data || !hasGradeData) return null;
 
-  // розподіл рангів
+    const sum = data.grade_vs_rank.reduce((total, student) => total + student.grade, 0);
+
+    return Math.round((sum / data.grade_vs_rank.length) * 10) / 10;
+  }, [data, hasGradeData]);
+
   const rankDistribution = useMemo(() => {
     const counts: Record<string, number> = { NOVICE: 0, PRACTITIONER: 0, EXPERT: 0, GURU: 0 };
     data?.grade_vs_rank.forEach((s) => {
@@ -67,7 +123,6 @@ export const useTeacherDashboard = (courseId: number | null) => {
     return counts;
   }, [data]);
 
-  // середній прогрес по кожній темі, відсортований за зростанням (найслабші перші)
   const weakestTopics = useMemo(() => {
     if (!data || data.heatmap.length === 0) return [];
     const aggregates: Record<number, { title: string; sum: number; count: number }> = {};
@@ -91,25 +146,26 @@ export const useTeacherDashboard = (courseId: number | null) => {
       .sort((a, b) => a.avgProgress - b.avgProgress);
   }, [data]);
 
-  // топ питань з найвищим % неправильних відповідей
   const topFailingQuestions = useMemo(() => {
     if (!data) return [];
-    return [...data.content_gaps].sort((a, b) => b.wrong_rate_pct - a.wrong_rate_pct).slice(0, 5);
+
+    return [...data.content_gaps]
+      .filter((question) => question.total_attempts > 0 && question.wrong_count > 0)
+      .sort((first, second) => second.wrong_rate_pct - first.wrong_rate_pct)
+      .slice(0, 5);
   }, [data]);
 
-  // легкі питання (L1), які масово провалюють — ймовірно погане формулювання
   const suspiciousEasyQuestions = useMemo(() => {
     if (!data) return [];
     return data.content_gaps.filter((g) => g.difficulty_level === 'L1' && g.wrong_rate_pct > 40);
   }, [data]);
 
-  // студенти з найнижчою оцінкою — потребують уваги
   const strugglingStudents = useMemo(() => {
-    if (!data) return [];
-    return [...data.grade_vs_rank].sort((a, b) => a.grade - b.grade).slice(0, 5);
-  }, [data]);
+    if (!data || !hasGradeData) return [];
 
-  // висока к-ть перемикань вкладки + висока оцінка — підозріло
+    return [...data.grade_vs_rank].sort((first, second) => first.grade - second.grade).slice(0, 5);
+  }, [data, hasGradeData]);
+
   const suspiciousStudents = useMemo(() => {
     if (!data) return [];
     return data.grade_vs_rank.filter((s) => s.tab_switches > 10 && s.grade >= 4);
@@ -118,6 +174,10 @@ export const useTeacherDashboard = (courseId: number | null) => {
   return {
     data,
     isLoading,
+    error,
+    hasTopicProgress,
+    hasGradeData,
+    averageProgress,
     studentsCount,
     gradeDistribution,
     averageGrade,
@@ -127,36 +187,6 @@ export const useTeacherDashboard = (courseId: number | null) => {
     suspiciousEasyQuestions,
     strugglingStudents,
     suspiciousStudents,
-    refetch: fetchData,
+    refetch,
   };
-};
-
-export const useTeacherCourses = () => {
-  const [courses, setCourses] = useState<CourseEntity[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const fetchCourses = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const { data } = await coursesApi.getMy();
-      setCourses(data.courses);
-    } catch (err: unknown) {
-      showToast(
-        ToastTypeEnum.ERROR,
-        'Помилка',
-        getErrorMessage(err, 'Не вдалося завантажити курси')
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const load = async () => {
-      await fetchCourses();
-    };
-    load();
-  }, [fetchCourses]);
-
-  return { courses, isLoading };
 };

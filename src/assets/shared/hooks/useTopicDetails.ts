@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { useAuthStore } from '../../../store/auth.store';
 import { useCallback, useState } from 'react';
 import { topicsApi } from '../../../api/tasks/tasks.api';
 import showToast from '../../../components/toast/show';
@@ -52,3 +54,21 @@ export const useTopicSummary = () => {
 
   return { summary, isLoading, fetchSummary };
 };
+
+export function useTeacherTopic(courseId: number, topicId: number) {
+  const userId = useAuthStore((state) => state.user?.id);
+  const validId = Number.isInteger(topicId) && topicId > 0;
+  const queryKey = ['teacher-topic', userId, courseId, topicId] as const;
+  const query = useQuery({
+    queryKey,
+    enabled: validId,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const { data } = await coursesApi.getTopicById(topicId, signal);
+      if (data.course_id !== courseId) throw new Error('Topic does not belong to this course');
+      return data;
+    },
+  });
+
+  return { ...query, queryKey, validId };
+}

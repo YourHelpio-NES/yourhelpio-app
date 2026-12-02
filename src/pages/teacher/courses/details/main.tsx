@@ -5,28 +5,33 @@ import { CardTitle, SubTitle, TextBody } from '../../../../assets/styles/typogra
 import { StyledTab, TabList } from '../../../../components/tabs-list';
 import AppLayout from '../../../../components/widgets/app/layout';
 import styled from 'styled-components';
+import { getErrorMessage } from '../../../../assets/shared/utils/getErrorMessage';
+import { Button } from '../../../../components/button';
 import { BasicBlock } from '../../../../components/blocks';
 import { BREAKPOINTS, media } from '../../../../assets/styles/breakpoints';
 import { useCourseDetailsTeacher } from '../../../../assets/shared/hooks/useCourseDetailsStudent';
-import { useTeacherCoursesWithStats } from '../../../../assets/shared/hooks/useTeacherCoursesWithStats';
 
 export default function MainDetailsCoursePage() {
   const { courseId } = useParams<{ courseId: string }>();
   const id = Number(courseId);
 
-  const { course, isLoading } = useCourseDetailsTeacher(id);
-  const { courses, isLoading: coursesLoading } = useTeacherCoursesWithStats();
+  const { course, isLoading, error, refetch } = useCourseDetailsTeacher(id);
+  if (!Number.isInteger(id) || id < 1) return <Navigate to="/teacher/courses/main" replace />;
 
-  const details = courses.find((x) => x.id === id);
+  if (isLoading) return <AppLayout loadingState />;
 
-  if (!courseId) return <Navigate to="/teacher/courses/main" replace />;
+  if (error && !course) {
+    return (
+      <AppLayout>
+        <TextBody role="alert">{getErrorMessage(error, 'Не вдалося завантажити курс.')}</TextBody>
+        <Button type="button" onClick={() => void refetch()}>
+          <TextBody>Спробувати ще раз</TextBody>
+        </Button>
+      </AppLayout>
+    );
+  }
 
-  console.log(course);
-  console.log(courses);
-  console.log(details);
-  console.log(courseId);
-
-  if (!course || !details) {
+  if (course?.id !== id) {
     return (
       <AppLayout>
         <TextBody>Курс не знайдено</TextBody>
@@ -35,19 +40,21 @@ export default function MainDetailsCoursePage() {
   }
 
   return (
-    <AppLayout loadingState={isLoading || coursesLoading}>
+    <AppLayout>
       <span className="d-flex flex-column gap-1">
         <TextBody $medium>Курс: </TextBody>
-        <SubTitle>{details.title}</SubTitle>
+        <SubTitle>{course.title}</SubTitle>
       </span>
       <MainTabsBody $bgColor={COLORS.lighterBg}>
-        <TabList className="flex-grow-0 w-100 justify-content-between">
+        <TabList className="w-100 justify-content-between overflow-x-auto">
           {detailsTabs.map((item) => (
             <StyledTab to={item.link} key={item.link} $color={COLORS.accent}>
               {({ isActive }) => (
                 <>
                   {item.icon({ color: isActive ? COLORS.accent : COLORS.text, size: 24 })}
-                  <TextBody $medium>{item.title}</TextBody>
+                  <TextBody $medium className="text-nowrap">
+                    {item.title}
+                  </TextBody>
                 </>
               )}
             </StyledTab>

@@ -20,7 +20,6 @@ export const mapTaskToQuestion = (task: Task): Question => {
     type,
     text: task.question,
     options: task.options ?? undefined,
-    // correctAnswer навмисно відсутній — бекенд його приховує до відповіді
   };
 };
 

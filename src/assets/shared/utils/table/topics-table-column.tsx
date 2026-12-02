@@ -19,7 +19,7 @@ const topicsTableCols: ColumnDef<CourseTopicProgress>[] = [
     accessorKey: 'topicName',
     cell: ({ row }) => (
       <span className="d-flex gap-3 align-items-center">
-        <TextBody>{row.original.topic_id}.</TextBody>
+        <TextBody>{row.index + 1}.</TextBody>
         <TextBody $medium>{row.original.title}</TextBody>
       </span>
     ),
@@ -95,33 +95,8 @@ export const topicsTableColumns: ColumnDef<TopicListItem>[] = [
   },
   {
     accessorKey: 'status',
-    cell: ({ row }) => <StatusTopicButton status={row.original.status as TopicDetailsStatusEnum} />,
+    cell: ({ row }) => <StatusTopicButton status={TopicDetailsStatusEnum[row.original.status]} />,
     header: 'Статус',
-  },
-  {
-    id: 'actions',
-    header: '',
-    cell: ({ row, table }) => {
-      const meta = table.options.meta as TopicTableMeta;
-      return (
-        <RowTableActions
-          onEdit={() =>
-            meta.onEdit({
-              topicName: row.original.title,
-              id: row.original.id.toString(),
-              status: row.original.status as TopicDetailsStatusEnum,
-            })
-          }
-          onDelete={() =>
-            meta.onDelete({
-              topicName: row.original.title,
-              id: row.original.id.toString(),
-              status: row.original.status as TopicDetailsStatusEnum,
-            })
-          }
-        />
-      );
-    },
   },
 ];
 
@@ -134,7 +109,7 @@ export const topicsProblemTeacherTableCol: ColumnDef<{
     accessorKey: 'topicName',
     cell: ({ row }) => (
       <span className="d-flex gap-3 align-items-center">
-        <TextBody>{row.original.topicId}.</TextBody>
+        <TextBody>{row.index + 1}.</TextBody>
         <TextBody $medium>{row.original.title}</TextBody>
       </span>
     ),

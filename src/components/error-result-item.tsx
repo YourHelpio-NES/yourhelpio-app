@@ -35,7 +35,6 @@ export default function ErrorItem(error: QuizResultError) {
         <ExplanationInner>
           <ExplanationCard $open={open}>
             <ExplanationHeader>
-              {/* іконка — підключи свою або використай будь-яку бібліотеку */}
               <FileIcon />
               <TextBody $medium>Пояснення</TextBody>
             </ExplanationHeader>

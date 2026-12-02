@@ -12,5 +12,5 @@ export const getTomorrow = () => {
   return today;
 };
 export const getTomorrowDateString = (): string => {
-  return getTomorrow().toISOString().split('T')[0]; // "2026-07-22"
+  return getTomorrow().toISOString().split('T')[0];
 };

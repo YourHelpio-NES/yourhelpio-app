@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { HeatmapRow, TeacherStudent } from '../../../api/courses/courses.types';
-import showToast from '../../../components/toast/show';
-import { ToastTypeEnum } from '../constants/custom-toast';
-import { getErrorMessage } from '../utils/getErrorMessage';
 import { coursesApi } from '../../../api/courses/courses.api';
+import { useAuthStore } from '../../../store/auth.store';
 
 export const useStudentStatusBuckets = (heatmap: HeatmapRow[]) => {
   return useMemo(() => {
@@ -31,89 +30,18 @@ export const useStudentStatusBuckets = (heatmap: HeatmapRow[]) => {
   }, [heatmap]);
 };
 
-export const useCourseTopicsCount = (courseId: number) => {
-  const [topicsCount, setTopicsCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const fetchCount = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const { data } = await coursesApi.getTopics(courseId);
-      setTopicsCount(data.length);
-    } catch (err: unknown) {
-      showToast(
-        ToastTypeEnum.ERROR,
-        'Помилка',
-        getErrorMessage(err, 'Не вдалося завантажити теми')
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [courseId]);
-
-  useEffect(() => {
-    const load = async () => {
-      await fetchCount();
-    };
-    load();
-  }, [fetchCount]);
-
-  return { topicsCount, isLoading, refetch: fetchCount };
-};
-
-export const useCourseStudentsCount = (courseId: number) => {
-  const [studentsCount, setStudentsCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const fetchCount = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const { data } = await coursesApi.getStudents(courseId);
-      setStudentsCount(data.students.length);
-    } catch (err: unknown) {
-      showToast(
-        ToastTypeEnum.ERROR,
-        'Помилка',
-        getErrorMessage(err, 'Не вдалося завантажити студентів')
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [courseId]);
-
-  useEffect(() => {
-    const load = async () => {
-      await fetchCount();
-    };
-    load();
-  }, [fetchCount]);
-
-  return { studentsCount, isLoading, refetch: fetchCount };
-};
+const emptyStudents: TeacherStudent[] = [];
 
 export const useCourseStudents = (courseId: number) => {
-  const [students, setStudents] = useState<TeacherStudent[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const userId = useAuthStore((state) => state.user?.id);
+  const query = useQuery({
+    queryKey: ['course-students', userId, courseId],
+    queryFn: async ({ signal }) => (await coursesApi.getStudents(courseId, signal)).data.students,
+    enabled: userId !== undefined && Number.isInteger(courseId) && courseId > 0,
+    staleTime: 30_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
-  const fetchStudents = useCallback(async () => {
-    setIsLoading(true);
-
-    try {
-      const { data } = await coursesApi.getStudents(courseId);
-      setStudents(data.students);
-    } catch (err: unknown) {
-      showToast(ToastTypeEnum.ERROR, 'Помилка', getErrorMessage(err));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [courseId]);
-
-  useEffect(() => {
-    const load = async () => {
-      await fetchStudents();
-    };
-    void load();
-  }, [fetchStudents]);
-
-  return { students, isLoading };
+  return { ...query, students: query.data ?? emptyStudents, isLoading: query.isPending };
 };

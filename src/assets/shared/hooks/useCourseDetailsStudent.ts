@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { teacherCoursesKey, useTeacherCourses } from './useTeacherDashboard';
+import { useCallback, useState } from 'react';
 import type { CourseProgressResponse } from '../../../api/courses/details.types';
 import { coursesApi } from '../../../api/courses/courses.api';
 import showToast from '../../../components/toast/show';
 import { ToastTypeEnum } from '../constants/custom-toast';
 import { getErrorMessage } from '../utils/getErrorMessage';
+import { useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '../../../store/auth.store';
 import type { CourseEntity } from '../../../api/courses/courses.types';
 
 export const useCourseDetailsStudent = () => {
@@ -39,32 +42,21 @@ export const useCourseDetailsStudent = () => {
 };
 
 export const useCourseDetailsTeacher = (courseId: number) => {
-  const [course, setCourse] = useState<CourseEntity | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const userId = useAuthStore((state) => state.user?.id);
+  const queryClient = useQueryClient();
+  const queryKey = teacherCoursesKey(userId);
+  const query = useTeacherCourses();
+  const updateCourse = (course: CourseEntity) => {
+    queryClient.setQueryData<CourseEntity[]>(queryKey, (courses) =>
+      courses?.map((item) => (item.id === course.id ? { ...item, ...course } : item))
+    );
+  };
 
-  const fetchCourse = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const { data } = await coursesApi.getMy();
-      const found = data.courses.find((c) => c.id === courseId) ?? null;
-      setCourse(found);
-    } catch (err: unknown) {
-      showToast(
-        ToastTypeEnum.ERROR,
-        'Помилка',
-        getErrorMessage(err, 'Не вдалося завантажити курс')
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [courseId]);
-
-  useEffect(() => {
-    const load = async () => {
-      await fetchCourse();
-    };
-    load();
-  }, [fetchCourse]);
-
-  return { course, isLoading, refetch: fetchCourse };
+  return {
+    course: query.data?.find(({ id }) => id === courseId),
+    isLoading: query.isPending,
+    error: query.error,
+    updateCourse,
+    refetch: query.refetch,
+  };
 };

@@ -40,9 +40,6 @@ export default function StudyingStep() {
 
   const { topic, isLoading: topicLoader, fetchTopic } = useTopicDetailsStudent();
 
-  console.log(timerFormatted);
-  console.log(timerSecondsLeft);
-
   useEffect(() => {
     if (topicId) {
       void fetchTopic(Number(topicId));
@@ -76,7 +73,6 @@ export default function StudyingStep() {
       <BasicBlock width="100%">
         <BasicBlock $bgColor="transparent" $gap={12}>
           <LinkTitle firstTitle={`Тема «${topic?.title}»`} />
-          {/* <LinkTitle firstTitle={'Тема'} secondTitle={'Навчальна сесія'} /> */}
           <span className="d-flex gap-2 align-items-center justify-content-between">
             <span className="d-flex gap-2 align-items-center">
               <StudyQuestionCardIcon size={28} color={COLORS.secondaryDark} />

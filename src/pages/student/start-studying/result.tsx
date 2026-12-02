@@ -17,13 +17,15 @@ import type {
   QuestionAnswer,
   StudentProgressResponse,
 } from '../../../assets/shared/constants/questions';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useLearningStages } from '../../../assets/shared/hooks/useLearningStages';
 import { StudyStatusEnum } from '../../../api/courses/learning-stages.types';
 import { StageCard, StageInfo } from '../topics/details';
 import { useEffect, useRef, useState } from 'react';
 import { StudyTypeEnumCode } from '../../../assets/shared/constants/topicDays';
 import { useTopicDetailsStudent } from '../../../assets/shared/hooks/useTopicDetails';
+import { Button } from '../../../components/button';
+import { ExitIcon } from '../../../assets/images/icons/exit-icon';
 
 interface LocationState {
   answers: QuestionAnswer[];
@@ -32,6 +34,7 @@ interface LocationState {
 }
 
 export default function StudyingResult() {
+  const navigate = useNavigate();
   const location = useLocation();
   const state = location.state as LocationState | null;
   const { topic, isLoading: topicLoader, fetchTopic } = useTopicDetailsStudent();
@@ -47,7 +50,6 @@ export default function StudyingResult() {
     if (!questionCardRef.current) return;
 
     const observer = new ResizeObserver(() => {
-      console.log(questionCardRef);
       if (questionCardRef.current) {
         setMatchedHeight(questionCardRef.current.offsetHeight);
       }
@@ -82,8 +84,22 @@ export default function StudyingResult() {
       />
       <BodyTable className="gap-md-4 gap-3" $gap={24}>
         <QuestionCardBlock ref={questionCardRef} className="flex-grow-1" $gap={24}>
-          <CardTitle>Сесію завершено!</CardTitle>
-
+          <span className="w-100 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <CardTitle>Сесію завершено!</CardTitle>
+            <Button
+              type="button"
+              $type="large"
+              width="auto"
+              $brRadius={'12'}
+              $brColor={COLORS.primary}
+              $bgColor={COLORS.primaryShadow}
+              $txtColor={COLORS.text}
+              onClick={() => navigate(`/student/study-plan?course=${topic?.course_id}`)}
+            >
+              <ExitIcon color="currentColor" size={18} />
+              <TextBody $medium>Повернутись до курсу</TextBody>
+            </Button>
+          </span>
           <CardBody className="flex-column">
             <LabelValue label="Ваш результат:">
               <span className="d-flex gap-2 align-items-center">

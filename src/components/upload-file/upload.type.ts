@@ -1,4 +1,4 @@
-export type FileUploadStatus = 'uploading' | 'done' | 'error';
+export type FileUploadStatus = 'queued' | 'uploading' | 'done' | 'error';
 
 export type AllowedFileType =
   | 'application/pdf'
@@ -11,7 +11,7 @@ export interface UploadFile {
   id: string;
   file: File;
   status: FileUploadStatus;
-  progress: number; // 0–100
+  progress?: number;
   error?: string;
 }
 
@@ -21,13 +21,10 @@ export interface FileUploadConfig {
 }
 
 export const FILE_UPLOAD_CONFIG: FileUploadConfig = {
-  maxSizeMb: 20,
+  maxSizeMb: 50,
   allowedTypes: [
     'application/pdf',
-    'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'image/png',
-    'image/jpeg',
   ],
 };
 
@@ -39,4 +36,4 @@ export const FILE_TYPE_LABEL: Record<AllowedFileType, string> = {
   'image/jpeg': 'jpeg',
 };
 
-export const ALLOWED_HINT = 'pdf, docs, png, jpeg';
+export const ALLOWED_HINT = 'PDF, DOCX';

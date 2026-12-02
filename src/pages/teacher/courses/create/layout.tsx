@@ -1,3 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { teacherCoursesKey } from '../../../../assets/shared/hooks/useTeacherDashboard';
+import { useAuthStore } from '../../../../store/auth.store';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { STEPS_CREATE_COURSE } from '../../../../assets/shared/create-steps/steps-route';
 import { StepStatusEnum, type StepCreating } from '../../../../assets/shared/create-steps/type';
@@ -20,6 +23,8 @@ export default function CourseCreateLayout() {
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id);
   const { formData, isStepValid, resetForm } = useCourseCreate();
 
   const currentStepItem = STEPS_CREATE_COURSE[currentStep];
@@ -41,22 +46,30 @@ export default function CourseCreateLayout() {
   }, [currentStepItem, navigate]);
 
   const handleCreateCourse = async () => {
+    const title = formData.title?.trim();
+    if (!title || isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const { data: course } = await coursesApi.createCourse({
-        title: formData.title!,
+      const {
+        data: { course },
+      } = await coursesApi.createCourse({
+        title,
         description: formData.description || undefined,
       });
-      console.log(course.course);
-      const topics = formData.topicIds ?? [];
-      // теми створюємо послідовно, кожна тема одразу тригерить фонову генерацію passport
-      for (const topic of topics) {
-        await coursesApi.createTopic(course.course.id, { title: topic.name });
+      let topicWarning: string | undefined;
+      try {
+        for (const topic of formData.topicIds ?? []) {
+          await coursesApi.createTopic(course.id, { title: topic.name });
+        }
+      } catch (error) {
+        topicWarning = getErrorMessage(error, 'Не вдалося додати всі теми.');
       }
 
+      void queryClient.invalidateQueries({ queryKey: teacherCoursesKey(userId) });
       resetForm();
-      navigate(`/teacher/courses/${course.course.id}/created`, {
-        state: { inviteCode: course.course.invite_code, courseTitle: course.course.title },
+      navigate(`/teacher/courses/${course.id}/created`, {
+        state: { inviteCode: course.invite_code, courseTitle: course.title, topicWarning },
+        replace: true,
       });
     } catch (err: unknown) {
       showToast(ToastTypeEnum.ERROR, 'Помилка', getErrorMessage(err, 'Не вдалося створити курс'));
@@ -100,6 +113,7 @@ export default function CourseCreateLayout() {
                 $txtColor={COLORS.accent}
                 $brWidth="2"
                 onClick={handleBack}
+                disabled={isSubmitting}
               >
                 <TextBody $medium>Назад</TextBody>
               </Button>

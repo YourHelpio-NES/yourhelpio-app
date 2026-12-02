@@ -31,7 +31,7 @@ const Inner = styled.div`
   align-items: center;
   gap: 0;
   padding-bottom: 24px;
-  position: relative; /* спільний referential predok для offsetLeft/offsetTop */
+  position: relative;
 `;
 
 const RootNode = styled(TextBody)`

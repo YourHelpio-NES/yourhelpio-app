@@ -121,14 +121,6 @@ export const MobileTopicTree = ({
                 <AccLabel $medium data-label $active={opened === item.topic_id}>
                   {item.title}
                 </AccLabel>
-
-                {/* <AccRight>
-                {item.done && <Badge $variant="done">✓ Завершено</Badge>}
-                {opened === item.id && !item.done && <Badge $variant="active">Активна</Badge>}
-                <Chevron $open={isOpen} aria-hidden="true">
-                  ›
-                </Chevron>
-              </AccRight> */}
               </AccHeader>
 
               <AccBody $open={isOpen} id={`acc-body-${item.topic_id}`} role="region">

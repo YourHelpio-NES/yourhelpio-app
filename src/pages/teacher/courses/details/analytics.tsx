@@ -1,3 +1,4 @@
+import { Button } from '../../../../components/button';
 import { COLORS } from '../../../../assets/styles/colors';
 import { CardTitle, TextBody } from '../../../../assets/styles/typography';
 import { BasicBlock } from '../../../../components/blocks';
@@ -17,8 +18,21 @@ export default function AnalyticsDetailsCourseTab() {
   const { courseId } = useParams<{ courseId: string }>();
   const id = Number(courseId);
 
-  const { data, averageGrade, weakestTopics } = useTeacherDashboard(id);
+  const { data, averageProgress, weakestTopics, isLoading, error, refetch } =
+    useTeacherDashboard(id);
   const buckets = useStudentStatusBuckets(data?.heatmap ?? []);
+
+  if (isLoading) return <TextBody>Завантажуємо аналітику…</TextBody>;
+  if (error) {
+    return (
+      <BasicBlock className="align-items-start">
+        <TextBody role="alert">Не вдалося завантажити аналітику.</TextBody>
+        <Button type="button" onClick={() => void refetch()}>
+          Спробувати ще раз
+        </Button>
+      </BasicBlock>
+    );
+  }
 
   return (
     <>
@@ -42,10 +56,10 @@ export default function AnalyticsDetailsCourseTab() {
             <img src={graphIcon} alt="graph-grow-icon" width={28} height={28} />
             <TextBody $medium>Середній прогрес</TextBody>
             <CardTitle className="ms-auto" style={{ color: COLORS.primary }}>
-              {averageGrade}%
+              {averageProgress === null ? '—' : `${averageProgress}%`}
             </CardTitle>
           </span>
-          <ProgressBar value={averageGrade} showPercent={false} />
+          {averageProgress !== null && <ProgressBar value={averageProgress} showPercent={false} />}
         </TableBlock>
       </BasicBlock>
 
@@ -75,7 +89,7 @@ export default function AnalyticsDetailsCourseTab() {
         </BasicBlock>
       )}
 
-      <BasicBlock $gap={12} $bgColor="transparent" $direction={'row'}>
+      <BasicBlock $gap={12} $bgColor="transparent" $direction={'column'}>
         <span className="d-flex flex-column gap-2 align-items-start">
           <TextBody $label>Теми, що потребують уваги</TextBody>
         </span>

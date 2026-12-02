@@ -1,4 +1,5 @@
 import { useParams, useLocation, useNavigate, Navigate } from 'react-router-dom';
+import { courseJoinPath } from '../../../../../assets/shared/utils/courseInvite';
 import { ToastTypeEnum } from '../../../../../assets/shared/constants/custom-toast';
 import { COLORS } from '../../../../../assets/styles/colors';
 import { CardTitle, TextBody } from '../../../../../assets/styles/typography';
@@ -10,6 +11,7 @@ import AppLayout from '../../../../../components/widgets/app/layout';
 interface LocationState {
   inviteCode: string;
   courseTitle: string;
+  topicWarning?: string;
 }
 
 export default function CourseCreatedPage() {
@@ -22,10 +24,15 @@ export default function CourseCreatedPage() {
     return <Navigate to={`/teacher/courses/${id}`} replace />;
   }
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(state.inviteCode);
-    showToast(ToastTypeEnum.SUCCESS, 'Скопійовано', 'Код запрошення скопійовано в буфер обміну');
+  const handleCopy = async (value: string, message: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      showToast(ToastTypeEnum.SUCCESS, 'Скопійовано', message);
+    } catch {
+      showToast(ToastTypeEnum.ERROR, 'Не вдалося скопіювати');
+    }
   };
+  const inviteUrl = new URL(courseJoinPath(state.inviteCode), window.location.origin).href;
 
   return (
     <AppLayout>
@@ -42,10 +49,31 @@ export default function CourseCreatedPage() {
           style={{ padding: 24, borderRadius: 16 }}
         >
           <CardTitle style={{ letterSpacing: 4 }}>{state.inviteCode}</CardTitle>
-          <Button onClick={handleCopy}>
+          <Button
+            type="button"
+            onClick={() => void handleCopy(state.inviteCode, 'Код запрошення скопійовано')}
+          >
             <TextBody $medium>Скопіювати код</TextBody>
           </Button>
+          <Button
+            type="button"
+            onClick={() => void handleCopy(inviteUrl, 'Посилання на курс скопійовано')}
+          >
+            <TextBody $medium>Скопіювати посилання</TextBody>
+          </Button>
         </BasicBlock>
+
+        {state.topicWarning && (
+          <div role="alert" className="d-flex flex-column align-items-center gap-2">
+            <TextBody>Курс збережено. {state.topicWarning} Перевірте список тем курсу.</TextBody>
+            <Button type="button" onClick={() => navigate(`/teacher/courses/${id}/topics`)}>
+              <TextBody $medium>Переглянути теми курсу</TextBody>
+            </Button>
+          </div>
+        )}
+        <Button type="button" onClick={() => navigate(`/teacher/courses/${id}/materials`)}>
+          <TextBody $medium>Завантажити матеріали</TextBody>
+        </Button>
 
         <Button
           $bgColor="transparent"

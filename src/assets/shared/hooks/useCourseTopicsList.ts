@@ -1,27 +1,22 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { TopicListItem } from '../../../api/courses/courses.types';
 import { coursesApi } from '../../../api/courses/courses.api';
+import { useAuthStore } from '../../../store/auth.store';
+
+const emptyTopics: TopicListItem[] = [];
+
+export const courseTopicsKey = (userId: number | undefined, courseId: number) =>
+  ['course-topics', userId, courseId] as const;
 
 export const useCourseTopicsList = (courseId: number) => {
-  const [topics, setTopics] = useState<TopicListItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const fetch = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const { data } = await coursesApi.getTopics(courseId);
-      setTopics(data);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [courseId]);
-
-  useEffect(() => {
-    const load = async () => {
-      await fetch();
-    };
-    load();
-  }, [fetch]);
-
-  return { topics, isLoading, refetch: fetch };
+  const userId = useAuthStore((state) => state.user?.id);
+  const query = useQuery({
+    queryKey: courseTopicsKey(userId, courseId),
+    queryFn: async ({ signal }) => (await coursesApi.getTopics(courseId, signal)).data,
+    enabled: userId !== undefined && Number.isInteger(courseId) && courseId > 0,
+    staleTime: 30_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  return { ...query, topics: query.data ?? emptyTopics, isLoading: query.isPending };
 };

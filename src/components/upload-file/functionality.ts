@@ -6,12 +6,17 @@ export function formatFileSize(bytes: number): string {
 }
 
 export function validateFile(file: File, config: FileUploadConfig): string | null {
+  if (file.size === 0) return `Файл «${file.name}» порожній.`;
   const sizeMb = file.size / (1024 * 1024);
-  if (sizeMb > config.maxSizeMb) {
-    return `Файл "${file.name}" перевищує ${config.maxSizeMb}MB`;
+  if (sizeMb >= config.maxSizeMb) {
+    return `Файл «${file.name}» має бути меншим за ${config.maxSizeMb} МБ.`;
   }
-  if (!config.allowedTypes.includes(file.type as AllowedFileType)) {
-    return `Файл "${file.name}" має непідтримуваний формат`;
+  const extension = file.name.split('.').pop()?.toLowerCase();
+  if (!extension || !['pdf', 'docx'].includes(extension)) {
+    return `Файл «${file.name}» має непідтримуваний формат. Оберіть PDF або DOCX.`;
+  }
+  if (file.type && !config.allowedTypes.includes(file.type as AllowedFileType)) {
+    return `Тип файла «${file.name}» не відповідає підтримуваним форматам.`;
   }
   return null;
 }
@@ -31,22 +36,4 @@ export function getFileIconByText(file: string): 'docs' | 'pdf' | 'image' | 'lin
   if (file.includes('word') || file.endsWith('.docx') || file.endsWith('.doc')) return 'docs';
   if (file.includes('image')) return 'image';
   return 'generic';
-}
-
-// Мок-завантаження — замінити на реальний axios/fetch з onUploadProgress
-export function mockUpload(onProgress: (pct: number) => void, onDone: () => void): () => void {
-  let pct = 0;
-  const interval = setInterval(() => {
-    pct += Math.random() * 15;
-    if (pct >= 100) {
-      clearInterval(interval);
-      onProgress(100);
-      onDone();
-    } else {
-      onProgress(Math.min(Math.round(pct), 99));
-    }
-  }, 300);
-
-  // повертає cancel-функцію
-  return () => clearInterval(interval);
 }

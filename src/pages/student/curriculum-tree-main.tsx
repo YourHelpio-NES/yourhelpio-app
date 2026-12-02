@@ -135,11 +135,6 @@ export default function CurriculumTreeMainPage() {
           />
         )
       )}
-      {/* <TableBlock $bgColor={COLORS.lighterBg} $titleColor={COLORS.primary} $gap={24}>
-        <CardTitle>Аналіз проблемних результатів навчання</CardTitle>
-
-      </TableBlock> */}
-      {/* <SimpleTable data={tasks} columns={taskTableCols} isRowDisabled={(row) => row.completed} /> */}
     </AppLayout>
   );
 }

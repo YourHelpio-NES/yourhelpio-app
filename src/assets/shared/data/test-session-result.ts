@@ -1,6 +1,5 @@
 import type { QuizSessionData } from '../constants/session';
 
-// 2. Об'єкт із даними з зображення
 export const testQuizSession: QuizSessionData = {
   sessionStatus: 'Сесію завершено!',
   results: {
@@ -8,9 +7,9 @@ export const testQuizSession: QuizSessionData = {
       title: 'День 1',
       type: 'Швидка перевірка – Короткий контроль',
     },
-    scorePercentage: 60, // 60% правильних відповідей
+    scorePercentage: 60,
     correctAnswers: 3,
-    totalQuestions: 5, // 3 / 5
+    totalQuestions: 5,
     errorsCount: 1,
     skippedCount: 1,
   },
@@ -42,7 +41,6 @@ export const testQuizSession: QuizSessionData = {
           'Що відбудеться, якщо спробувати присвоїти текстове значення змінній числового типу?',
         body: 'У мовах із суворою (статичною) типізацією (наприклад, TypeScript, Java, C#, C++): Програма видасть помилку компіляції (на етапі написання коду або збирання), і код просто не запуститься. Мова захищає від таких дій.',
       },
-      // Пояснення для цього питання на скриншоті згорнуте/відсутнє
     },
   ],
 };

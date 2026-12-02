@@ -2,7 +2,8 @@ import { useForm } from 'react-hook-form';
 import { signUpSchema, type SignUpFormData } from '../../schemas/auth.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { courseJoinPath, getInviteCode } from '../../utils/courseInvite';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { authApi } from '../../../../api/auth/auth.api';
 import { useAuthStore } from '../../../../store/auth.store';
 import { roles } from '../../constants/roles';
@@ -14,6 +15,8 @@ import { getErrorMessage } from '../../utils/getErrorMessage';
 export const useSignUpForm = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const code = getInviteCode(search);
 
   const form = useForm<SignUpFormData>({
     resolver: zodResolver(signUpSchema),
@@ -32,11 +35,7 @@ export const useSignUpForm = () => {
   const login = useAuthStore((state) => state.login);
 
   const onSubmit = form.handleSubmit(async (data) => {
-    console.log('role:', data.role);
-    console.log('role type:', typeof data.role);
-    console.log('role JSON:', JSON.stringify(data.role));
-    console.log(signUpSchema.shape.role);
-
+    if (isLoading) return;
     setIsLoading(true);
     try {
       const { data: response } = await authApi.register({
@@ -59,7 +58,14 @@ export const useSignUpForm = () => {
         'Ваш обліковий запис успішно створено'
       );
 
-      navigate(response.user.role === UserRoleEnum.TEACHER ? '/teacher' : '/student');
+      navigate(
+        response.user.role === UserRoleEnum.TEACHER
+          ? '/teacher'
+          : code
+            ? courseJoinPath(code)
+            : '/student',
+        { replace: true }
+      );
     } catch (err: unknown) {
       showToast(
         ToastTypeEnum.ERROR,

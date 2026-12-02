@@ -1,3 +1,4 @@
+import { Button } from '../../../../../components/button';
 import { useState } from 'react';
 import { CardTitle, TextBody } from '../../../../../assets/styles/typography';
 import { BasicBlock } from '../../../../../components/blocks';
@@ -15,11 +16,13 @@ export default function StudentsMainCourseTab() {
   const id = Number(courseId);
 
   const [searchValue, setSearchValue] = useState('');
-  const { students, isLoading } = useCourseStudents(id);
+  const { students, isLoading, error, refetch } = useCourseStudents(id);
   const navigate = useNavigate();
 
   const filtered = students.filter((s) =>
-    s.full_name.toLowerCase().includes(searchValue.toLowerCase())
+    `${s.full_name} ${s.email}`
+      .toLocaleLowerCase('uk')
+      .includes(searchValue.trim().toLocaleLowerCase('uk'))
   );
 
   const handleRowClick = (row: TeacherStudent) => {
@@ -42,6 +45,19 @@ export default function StudentsMainCourseTab() {
       </BasicBlock>
       {isLoading ? (
         <TextBody>Завантаження...</TextBody>
+      ) : error ? (
+        <BasicBlock className="align-items-start">
+          <TextBody role="alert">Не вдалося завантажити студентів курсу.</TextBody>
+          <Button type="button" onClick={() => void refetch()}>
+            <TextBody>Спробувати ще раз</TextBody>
+          </Button>
+        </BasicBlock>
+      ) : filtered.length === 0 ? (
+        <TextBody>
+          {searchValue.trim()
+            ? 'Студентів за цим запитом немає.'
+            : 'На курс ще ніхто не записався.'}
+        </TextBody>
       ) : (
         <SimpleTable
           data={filtered}

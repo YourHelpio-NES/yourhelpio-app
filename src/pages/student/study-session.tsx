@@ -12,7 +12,7 @@ import { useReviewNeeded } from '../../assets/shared/hooks/useReviewNeeded';
 import { useMemo } from 'react';
 
 export default function StudySessionMainPage() {
-  const { isLoading, overdueItems, todayItems, tomorrowItems } = useReviewNeeded();
+  const { isLoading, overdueItems, todayItems, tomorrowItems, error, refetch } = useReviewNeeded();
   const navigate = useNavigate();
 
   const tasksColumns = useMemo(
@@ -33,6 +33,17 @@ export default function StudySessionMainPage() {
       ),
     [navigate]
   );
+
+  if (error) {
+    return (
+      <AppLayout>
+        <TextBody role="alert">Не вдалося завантажити розклад.</TextBody>
+        <button className="btn btn-outline-secondary" type="button" onClick={() => void refetch()}>
+          Спробувати ще раз
+        </button>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout loadingState={isLoading}>

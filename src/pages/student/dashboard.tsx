@@ -1,8 +1,10 @@
+import StudentOnboarding from '../../components/student-onboarding';
 import AppLayout from '../../components/widgets/app/layout';
 import { SimpleTable } from '../../components/table';
 import { CardTitle, TextBody } from '../../assets/styles/typography';
 import { actionEffect, BasicBlock, basicShadow, ButtonsRow } from '../../components/blocks';
 import { COLORS } from '../../assets/styles/colors';
+import { courseJoinPath } from '../../assets/shared/utils/courseInvite';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { Button } from '../../components/button';
@@ -13,7 +15,6 @@ import { getColorByPercentage } from '../../assets/shared/utils/color';
 import { FaqIcon } from '../../assets/images/icons/header/faq-icon';
 import { CardCarousel } from '../../components/card-carousel';
 import { getTaskTableCols } from '../../assets/shared/utils/table/task-table-column';
-import { useTasksSchedule } from '../../assets/shared/hooks/useTasksSchedule';
 import { useEnrolledCourses } from '../../assets/shared/hooks/useEnrolledCourses';
 import ProgressCardItem from '../../components/progress-card';
 import { useReviewNeeded } from '../../assets/shared/hooks/useReviewNeeded';
@@ -24,9 +25,13 @@ import {
 import { useMemo } from 'react';
 
 export default function DashboardStudentPage() {
-  const { isLoading, todayItems } = useTasksSchedule();
-  const { courses, isLoading: courseLoading } = useEnrolledCourses();
-  const { items: reviewItems, isLoading: reviewLoading } = useReviewNeeded();
+  const { courses, isLoading: courseLoading, error: coursesError } = useEnrolledCourses();
+  const {
+    items: reviewItems,
+    isLoading: reviewLoading,
+    todayItems,
+    error: scheduleError,
+  } = useReviewNeeded();
   const { stats, isLoading: statsLoading } = useActivityStats();
   const recommendation = useSystemRecommendation(reviewItems);
 
@@ -43,10 +48,32 @@ export default function DashboardStudentPage() {
   );
 
   return (
-    <AppLayout
-      className=""
-      loadingState={isLoading || courseLoading || reviewLoading || statsLoading}
-    >
+    <AppLayout className="" loadingState={courseLoading || reviewLoading || statsLoading}>
+      <StudentOnboarding />
+      <div className="d-flex flex-wrap align-items-center gap-2 w-100">
+        <Button
+          $type="large"
+          width=""
+          $bgColor={'transparent'}
+          $txtColor={COLORS.accent}
+          $brColor={COLORS.accent}
+          $brWidth={'2'}
+          onClick={() => navigate(courseJoinPath())}
+        >
+          <TextBody $medium>Приєднатися до курсу</TextBody>
+        </Button>
+        <Button
+          $type="large"
+          width=""
+          $brColor={COLORS.accent}
+          $brWidth={'1'}
+          onClick={() => navigate('/student/courses/find')}
+        >
+          <TextBody>Підібрати курс</TextBody>
+        </Button>
+        {scheduleError && <TextBody role="alert">Не вдалося завантажити розклад.</TextBody>}
+        {coursesError && <TextBody role="alert">Не вдалося завантажити ваші курси.</TextBody>}
+      </div>
       <BasicBlock width={'53%'}>
         <TableBlock $bgColor={COLORS.lighterBg} $gap={24}>
           <span className="d-flex gap-2 align-items-end">

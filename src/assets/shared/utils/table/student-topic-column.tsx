@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import type { StudentTopic } from '../../constants/student';
 import { TextBody } from '../../../styles/typography';
 import { StudentStatusButton } from '../../../../components/row-table-action';
-import { EmailCell } from './student';
+import { CopyCell } from './student';
 import type { TeacherStudent } from '../../../../api/courses/courses.types';
 
 export const CopyBtn = styled.button`
@@ -31,7 +31,7 @@ export const studentsTableColumns: ColumnDef<StudentTopic>[] = [
   {
     accessorKey: 'email',
     header: 'Email',
-    cell: ({ row }) => <EmailCell email={row.original.email} />,
+    cell: ({ row }) => <CopyCell value={row.original.email} />,
   },
   {
     accessorKey: 'group',
@@ -65,6 +65,6 @@ export const studentsTableTeacherColumns: ColumnDef<TeacherStudent>[] = [
   {
     accessorKey: 'email',
     header: 'Email',
-    cell: ({ row }) => <EmailCell email={row.original.email} />,
+    cell: ({ row }) => <CopyCell value={row.original.email} />,
   },
 ];

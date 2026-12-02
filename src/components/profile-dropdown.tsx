@@ -1,13 +1,16 @@
 import {
+  autoUpdate,
   flip,
   FloatingPortal,
   offset,
   shift,
+  size,
   useClick,
   useDismiss,
   useFloating,
   useInteractions,
 } from '@floating-ui/react';
+import { NavLink } from 'react-router-dom';
 import { useState } from 'react';
 import styled from 'styled-components';
 import { Button } from './button';
@@ -28,28 +31,46 @@ interface User {
 
 interface UserProfileDropdownProps {
   user: User;
+  profilePath: string;
   onLogout: () => void;
 }
 
 const DropdownCard = styled.div`
-  max-width: 280px;
-  background: ${COLORS.lighterBg};
-  border: 0.5px solid ${COLORS.boxShadow};
-  border-radius: 14px;
-  ${basicShadow};
-  padding: 18px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
+
+  width: min(280px, calc(100vw - 16px));
+  min-width: 0;
+  box-sizing: border-box;
+
+  padding: 18px;
+
+  background: ${COLORS.lighterBg};
+  border: 0.5px solid ${COLORS.boxShadow};
+  border-radius: 14px;
+
+  ${basicShadow};
+
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+
   z-index: 200;
+
+  & > * {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
 
   ${Button} {
     margin-left: auto;
   }
 `;
 
-const MotionDropdownCard = motion(DropdownCard);
+const MotionDropdownCard = motion.create(DropdownCard);
 
 export const UserProfileDropdown = ({ user, onLogout }: UserProfileDropdownProps) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -57,9 +78,24 @@ export const UserProfileDropdown = ({ user, onLogout }: UserProfileDropdownProps
   const { refs, floatingStyles, context, isPositioned } = useFloating({
     open: isOpen,
     onOpenChange: setIsOpen,
-    middleware: [offset(16), flip(), shift({ padding: 8 })],
-    transform: false,
     placement: 'bottom-end',
+    strategy: 'fixed',
+    transform: false,
+    whileElementsMounted: autoUpdate,
+    middleware: [
+      offset(12),
+      flip({ padding: 8 }),
+      shift({ padding: 8 }),
+      size({
+        padding: 8,
+        apply({ availableWidth, availableHeight, elements }) {
+          Object.assign(elements.floating.style, {
+            maxWidth: `${Math.max(0, availableWidth)}px`,
+            maxHeight: `${Math.max(0, availableHeight)}px`,
+          });
+        },
+      }),
+    ],
   });
 
   const click = useClick(context);
@@ -92,7 +128,7 @@ export const UserProfileDropdown = ({ user, onLogout }: UserProfileDropdownProps
           ref={refs.setFloating}
           style={{
             ...floatingStyles,
-            pointerEvents: isOpen ? 'auto' : 'none',
+            visibility: isOpen && isPositioned ? 'visible' : 'hidden',
           }}
           {...getFloatingProps()}
           initial={false}
@@ -105,7 +141,6 @@ export const UserProfileDropdown = ({ user, onLogout }: UserProfileDropdownProps
             ease: 'easeOut',
           }}
         >
-          <SmallText>Профіль:</SmallText>
           <TextBody $label $color={COLORS.text}>
             {user.fullName}
           </TextBody>
@@ -132,3 +167,40 @@ export const UserProfileDropdown = ({ user, onLogout }: UserProfileDropdownProps
     </>
   );
 };
+
+type UserProfileLinkProps = {
+  firstName: string;
+  profilePath: string;
+};
+
+const ProfileLink = styled(Button)`
+  text-decoration: none;
+
+  &[aria-current='page'] {
+    border-color: ${COLORS.accent};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${COLORS.accent};
+    outline-offset: 2px;
+  }
+`;
+
+export function UserProfileLink({ firstName, profilePath }: UserProfileLinkProps) {
+  return (
+    <ProfileLink
+      as={NavLink}
+      to={profilePath}
+      end
+      aria-label="Мій профіль"
+      className="gap-2"
+      $bgColor={COLORS.lighterBg}
+      $txtColor={COLORS.text}
+      $brColor={COLORS.secondary}
+      $iconSize={32}
+    >
+      <UserIcon isCircle color={COLORS.background} size={32} />
+      <TextBody $label>{firstName}</TextBody>
+    </ProfileLink>
+  );
+}

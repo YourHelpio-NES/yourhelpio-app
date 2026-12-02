@@ -4,11 +4,11 @@ import { COLORS } from '../assets/styles/colors';
 import styled from 'styled-components';
 
 interface ProgressBarProps {
-  value: number; // 0–100
-  label?: string; // напр. "52% активні цього тижня"
-  delta?: string; // напр. "+10% порівняно з минулим"
+  value: number;
+  label?: string;
+  delta?: string;
   deltaPositive?: boolean;
-  showPercent?: boolean; // показати % справа на треку
+  showPercent?: boolean;
 }
 
 export const ProgressBar = ({
@@ -21,7 +21,6 @@ export const ProgressBar = ({
   const fillRef = useRef<HTMLDivElement>(null);
   const clamped = Math.min(100, Math.max(0, value));
 
-  // анімація при монтуванні — double rAF щоб браузер встиг застосувати width: 0
   useEffect(() => {
     const id1 = requestAnimationFrame(() => {
       const id2 = requestAnimationFrame(() => {

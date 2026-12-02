@@ -1,3 +1,4 @@
+import { Button } from '../../../../components/button';
 import { useMemo, useState } from 'react';
 import { COLORS } from '../../../../assets/styles/colors';
 import { BasicBlock } from '../../../../components/blocks';
@@ -13,7 +14,7 @@ export default function LearningOutcomesDetailsCourseTab() {
   const { courseId } = useParams<{ courseId: string }>();
   const id = Number(courseId);
 
-  const { topics, isLoading } = useCourseTopicsList(id); // GET /courses/{id}/topics
+  const { topics, isLoading, error, refetch } = useCourseTopicsList(id);
   const [searchValue, setSearchValue] = useState('');
 
   const allOutcomes = useMemo(() => {
@@ -31,6 +32,17 @@ export default function LearningOutcomesDetailsCourseTab() {
   }, [allOutcomes, searchValue]);
 
   if (isLoading) return <TextBody>Завантаження...</TextBody>;
+
+  if (error) {
+    return (
+      <BasicBlock className="align-items-start">
+        <TextBody role="alert">Не вдалося завантажити результати навчання.</TextBody>
+        <Button type="button" onClick={() => void refetch()}>
+          Спробувати ще раз
+        </Button>
+      </BasicBlock>
+    );
+  }
 
   return (
     <>

@@ -140,7 +140,7 @@ export function TopicTeacherLargeDetailsContent({
               <BlocksElementIcon size={28} />
               <CardTitle>Тема «{activeRow.title}»</CardTitle>
             </span>
-            <StatusTopicButton status={activeRow.status as TopicDetailsStatusEnum} width="auto" />
+            <StatusTopicButton status={TopicDetailsStatusEnum[activeRow.status]} width="auto" />
           </span>
           <TextBlock>{activeRow.passport?.summary ?? '–'}</TextBlock>
 
@@ -181,6 +181,7 @@ export function TopicTeacherLargeDetailsContent({
               $brColor={COLORS.accent}
               $brWidth={'2'}
               onClick={clickNavigateEdit}
+              disabled={!activeRow.passport}
             >
               <TextBody $medium>Редагувати</TextBody>
             </Button>
@@ -248,7 +249,7 @@ export function TopicTeacherSmallDetailsContent({
             $txtColor={COLORS.background}
             $brWidth={'1'}
             onClick={() =>
-              navigate(`/teacher/courses/${activeRow.courseId}/topics/${activeRow.id}`)
+              navigate(`/teacher/courses/${activeRow.courseId}/topics/details?id=${activeRow.id}`)
             }
           >
             <TextBody $medium>Перейти до теми</TextBody>

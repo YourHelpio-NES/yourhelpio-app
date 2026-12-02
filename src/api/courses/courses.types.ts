@@ -4,6 +4,8 @@ export interface CourseEntity {
   description: string | null;
   invite_code: string;
   teacher_id: number;
+  topics_count?: number | null;
+  students_count?: number | null;
   target_score: number;
   tasks_per_session_base: number;
   tasks_per_session_express: number;
@@ -71,7 +73,7 @@ export interface TopicListItem {
     difficulty?: number;
     summary?: string;
   } | null;
-  status: 'PROCESSING' | 'APPROVED';
+  status: 'PROCESSING' | 'APPROVED' | 'FAILED';
   created_at: string;
 }
 

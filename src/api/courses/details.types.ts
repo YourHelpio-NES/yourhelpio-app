@@ -60,7 +60,7 @@ export interface CourseProgressResponse {
   weak_spots: string[];
 }
 
-export type MaterialStatus = 'pending' | 'indexed';
+export type MaterialStatus = 'pending' | 'indexed' | 'failed';
 
 export interface MaterialCourse {
   id: number;

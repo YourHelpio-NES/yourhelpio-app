@@ -1,12 +1,12 @@
 import { useState, useCallback, useEffect } from 'react';
 import { teacherAnalyticsApi } from '../../../api/courses/courses.api';
-import type { CourseWithStats } from '../../../api/courses/courses.types';
+import type { CourseEntity } from '../../../api/courses/courses.types';
 import showToast from '../../../components/toast/show';
 import { ToastTypeEnum } from '../constants/custom-toast';
-import { getErrorMessage } from '../utils/getErrorMessage';
+import { getErrorMessage, isRateLimited } from '../utils/getErrorMessage';
 
 export interface WeakTopicRow {
-  id: number; // topic_id
+  id: number;
   title: string;
   courseId: number;
   courseTitle: string;
@@ -14,7 +14,7 @@ export interface WeakTopicRow {
   studentCount: number;
 }
 
-export const useTeacherWeakTopics = (courses: CourseWithStats[]) => {
+export const useTeacherWeakTopics = (courses: CourseEntity[]) => {
   const [rows, setRows] = useState<WeakTopicRow[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -22,14 +22,21 @@ export const useTeacherWeakTopics = (courses: CourseWithStats[]) => {
     if (courses.length === 0) return;
     setIsLoading(true);
     try {
-      const results = await Promise.all(
-        courses.map((c) => teacherAnalyticsApi.getCourseAnalytics(c.id))
-      );
+      const results = [];
+      for (const course of courses) {
+        try {
+          results.push({
+            course,
+            response: await teacherAnalyticsApi.getCourseAnalytics(course.id),
+          });
+        } catch (error) {
+          if (isRateLimited(error)) throw error;
+        }
+      }
 
       const allRows: WeakTopicRow[] = [];
 
-      results.forEach((res, i) => {
-        const course = courses[i];
+      results.forEach(({ course, response: res }) => {
         const aggregates: Record<number, { title: string; sum: number; count: number }> = {};
 
         res.data.heatmap.forEach((row) => {

@@ -18,7 +18,7 @@ export default function TopicsStep() {
 
   useEffect(() => {
     updateForm({ topicIds: topics });
-    setStepValid(1, topics.length > 0);
+    setStepValid(1, true);
   }, [setStepValid, topics, updateForm]);
 
   const handleAdd = () => {
@@ -44,8 +44,8 @@ export default function TopicsStep() {
           <TextBody $medium>Додати тему</TextBody>
         </Button>
         <TextBody>
-          *Вкажіть лише назву — після створення курсу AI автоматично проаналізує матеріали й
-          згенерує опис, складність та ключові поняття теми
+          Вкажіть назви тем вручну або пропустіть цей крок, щоб отримати пропозиції після
+          завантаження матеріалів.и
         </TextBody>
       </span>
       {topics.length === 0 ? (

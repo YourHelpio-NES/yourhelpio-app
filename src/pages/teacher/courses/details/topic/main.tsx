@@ -1,3 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { teacherCoursesKey } from '../../../../../assets/shared/hooks/useTeacherDashboard';
+import { useAuthStore } from '../../../../../store/auth.store';
 import { useEffect, useState } from 'react';
 import { PlusIcon } from '../../../../../assets/images/icons/plus-icon';
 import { COLORS } from '../../../../../assets/styles/colors';
@@ -28,7 +31,7 @@ import { InputTypeEnum } from '../../../../../assets/shared/constants/input';
 
 export default function TopicsDetailsCourseTab() {
   const courseId = useOutletContext<number>();
-  const { topics, isLoading, refetch } = useCourseTopicsList(courseId);
+  const { topics, isLoading, error, refetch } = useCourseTopicsList(courseId);
 
   const [activeRowId, setActiveRowId] = useState<number | null>(null);
 
@@ -42,6 +45,8 @@ export default function TopicsDetailsCourseTab() {
   const [isCreating, setIsCreating] = useState(false);
 
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= BREAKPOINTS.ml);
@@ -50,11 +55,11 @@ export default function TopicsDetailsCourseTab() {
   }, []);
 
   const handleCreateTopic = async () => {
-    if (!newTopicName.trim()) return;
+    if (!newTopicName.trim() || isCreating) return;
     setIsCreating(true);
     try {
       const { data: newTopic } = await coursesApi.createTopic(courseId, {
-        title: newTopicName,
+        title: newTopicName.trim(),
       });
       showToast(
         ToastTypeEnum.SUCCESS,
@@ -63,6 +68,7 @@ export default function TopicsDetailsCourseTab() {
       );
       setIsCreateOpen(false);
       setNewTopicName('');
+      void queryClient.invalidateQueries({ queryKey: teacherCoursesKey(userId) });
       await refetch();
       setActiveRowId(newTopic.id);
     } catch (err: unknown) {
@@ -87,8 +93,16 @@ export default function TopicsDetailsCourseTab() {
         <TextBody $medium>Додати тему</TextBody>
       </Button>
 
+      {error && (
+        <BasicBlock className="align-items-start">
+          <TextBody role="alert">{getErrorMessage(error, 'Не вдалося завантажити теми.')}</TextBody>
+          <Button type="button" onClick={() => void refetch()}>
+            Оновити теми
+          </Button>
+        </BasicBlock>
+      )}
       {topics.length === 0 ? (
-        <TextBody>У цьому курсі ще немає тем</TextBody>
+        !error && <TextBody>У цьому курсі ще немає тем</TextBody>
       ) : (
         <BodyTable $bgColor={COLORS.lighterBg}>
           <BasicBlock $bgColor={COLORS.lighterBg}>
@@ -99,6 +113,7 @@ export default function TopicsDetailsCourseTab() {
               activeRowId={activeRow?.id}
               onRowClick={(row) => {
                 setActiveRowId(row.id);
+                if (isMobile) setIsModalOpen(true);
               }}
             />
           </BasicBlock>
@@ -117,9 +132,10 @@ export default function TopicsDetailsCourseTab() {
             <Dialog.Root open={isModalOpen} onOpenChange={setIsModalOpen}>
               <Dialog.Portal>
                 <DialogOverlay />
-                <DialogContent>
+                <DialogContent aria-describedby={undefined}>
+                  <Dialog.Title className="visually-hidden">{activeRow.title}</Dialog.Title>
                   <Dialog.Close asChild>
-                    <CloseButton>
+                    <CloseButton aria-label="Закрити">
                       <CloseIcon size={22} />
                     </CloseButton>
                   </Dialog.Close>

@@ -40,11 +40,7 @@ export default function ProgressCardItem({ item }: { item: CourseEntity }) {
           style={{ ...dotsTextStyle, color: COLORS.text, textDecoration: 'none' }}
           to={`/student/study-plan?course=${item.id}`}
         >
-          <TextBody
-            style={dotsTextStyle}
-            $label
-            // onClick={() => navigate(`/student/study-plan?course=${item.id}`)}
-          >
+          <TextBody style={dotsTextStyle} $label>
             {item.title}
           </TextBody>
         </Link>

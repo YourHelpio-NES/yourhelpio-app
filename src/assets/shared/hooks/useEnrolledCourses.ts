@@ -1,37 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { CourseEntity } from '../../../api/courses/courses.types';
 import { coursesApi } from '../../../api/courses/courses.api';
-import showToast from '../../../components/toast/show';
-import { ToastTypeEnum } from '../constants/custom-toast';
-import { getErrorMessage } from '../utils/getErrorMessage';
+import { useAuthStore } from '../../../store/auth.store';
+
+const emptyCourses: CourseEntity[] = [];
+
+export const enrolledCoursesKey = (userId: number | undefined) =>
+  ['enrolled-courses', userId] as const;
 
 export const useEnrolledCourses = () => {
-  const [courses, setCourses] = useState<CourseEntity[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const userId = useAuthStore((state) => state.user?.id);
+  const query = useQuery({
+    queryKey: enrolledCoursesKey(userId),
+    queryFn: async () => (await coursesApi.getEnrolled()).data.courses,
+    enabled: userId !== undefined,
+    staleTime: 30_000,
+    retry: false,
+  });
 
-  const fetchCourses = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const { data } = await coursesApi.getEnrolled();
-      setCourses(data.courses);
-    } catch (err: unknown) {
-      showToast(
-        ToastTypeEnum.ERROR,
-        'Помилка завантаження',
-        getErrorMessage(err, 'Не вдалося завантажити курси')
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const loadSchedule = async () => {
-      await fetchCourses();
-    };
-
-    loadSchedule();
-  }, [fetchCourses]);
-
-  return { courses, isLoading, refetch: fetchCourses };
+  return {
+    courses: query.data ?? emptyCourses,
+    isLoading: query.isPending,
+    error: query.error,
+    refetch: query.refetch,
+  };
 };

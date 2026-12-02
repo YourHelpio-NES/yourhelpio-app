@@ -1,3 +1,4 @@
+import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { Select } from '../../components/dropdown';
 import AppLayout from '../../components/widgets/app/layout';
@@ -20,8 +21,12 @@ import { useCourseDetailsStudent } from '../../assets/shared/hooks/useCourseDeta
 import { useSearchParams } from 'react-router-dom';
 import { useEnrolledCourses } from '../../assets/shared/hooks/useEnrolledCourses';
 import type { CourseTopicProgress } from '../../api/courses/details.types';
+import { Button } from '../../components/button';
+import { ChatStarIcon } from '../../assets/images/icons/chat-star-icon';
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 export default function StudyPlanMainPage() {
+  const navigate = useNavigate();
   const { course, fetchCourse, isLoading: courseLoading } = useCourseDetailsStudent();
   const { courses, isLoading: coursesLoading } = useEnrolledCourses();
 
@@ -102,9 +107,13 @@ export default function StudyPlanMainPage() {
     );
   }
 
+  const topicsCount = course.topics.length;
+  const hasSingleTopic = topicsCount === 1;
+  const hasMultipleTopics = topicsCount > 1;
+
   return (
     <AppLayout loadingState={courseLoading || coursesLoading}>
-      <BasicBlock width="55%">
+      <BasicBlock width="55%" className="align-items-start">
         <span className="w-100 d-flex align-items-center gap-3">
           <TextBody $medium>Курс:</TextBody>
           <Controller
@@ -161,37 +170,82 @@ export default function StudyPlanMainPage() {
         <LabelValue label="Середній результат:">
           <TextBody>{averageResult}%</TextBody>
         </LabelValue>
+        {course && (
+          <Button
+            $type="large"
+            width="auto"
+            className="text-nowrap"
+            $brColor={COLORS.primary}
+            $bgColor={COLORS.primary}
+            $brWidth="1"
+            onClick={() => navigate(`/student/courses/chat?course=${course.course_id}`)}
+          >
+            <ChatStarIcon color={COLORS.background} />
+            <TextBody $medium>AI-чат цього курсу</TextBody>
+          </Button>
+        )}
+        {course?.certificate_progress.certificate_earned && (
+          <Link to={`/student/courses/${course.course_id}/results`}>
+            Переглянути результати курсу
+          </Link>
+        )}
       </BasicBlock>
 
-      <BodyTable>
-        <BasicBlock>
-          <SimpleTable
-            data={course?.topics}
-            columns={topicsTableCols}
-            showHeader
-            getRowId={(row) => row.topic_id}
-            activeRowId={activeRowId}
-            onRowClick={handleRowClick}
-          />
+      {topicsCount === 0 && (
+        <BasicBlock width="100%">
+          <TextBody>У цьому курсі поки немає доступних тем.</TextBody>
         </BasicBlock>
-        {!isMobile && <TopicDetailsContent activeRow={activeRow} />}
+      )}
 
-        {isMobile && (
-          <Dialog.Root open={isModalOpen} onOpenChange={setIsModalOpen}>
-            <Dialog.Portal>
-              <DialogOverlay />
-              <DialogContent>
-                <Dialog.Close asChild>
-                  <CloseButton>
-                    <CloseIcon size={22} />
-                  </CloseButton>
-                </Dialog.Close>
-                <TopicDetailsContent activeRow={activeRow} />
-              </DialogContent>
-            </Dialog.Portal>
-          </Dialog.Root>
-        )}
-      </BodyTable>
+      {hasSingleTopic && (
+        <BasicBlock width="100%" className="align-items-start">
+          <TopicDetailsContent activeRow={course.topics[0]} />
+        </BasicBlock>
+      )}
+
+      {hasMultipleTopics && (
+        <BodyTable>
+          <BasicBlock>
+            <SimpleTable
+              data={course.topics}
+              columns={topicsTableCols}
+              showHeader
+              getRowId={(row) => row.topic_id}
+              activeRowId={activeRow?.topic_id}
+              onRowClick={handleRowClick}
+            />
+          </BasicBlock>
+
+          {!isMobile && <TopicDetailsContent activeRow={activeRow} />}
+
+          {isMobile && (
+            <Dialog.Root open={isModalOpen} onOpenChange={setIsModalOpen}>
+              <Dialog.Portal>
+                <DialogOverlay />
+
+                <DialogContent aria-describedby={undefined}>
+                  <VisuallyHidden asChild>
+                    <Dialog.Title>Деталі навчальної теми</Dialog.Title>
+                  </VisuallyHidden>
+                  <VisuallyHidden asChild>
+                    <Dialog.Description>
+                      Інформація про навчальну тему, прогрес її проходження та доступні навчальні
+                      завдання
+                    </Dialog.Description>
+                  </VisuallyHidden>
+                  <Dialog.Close asChild>
+                    <CloseButton>
+                      <CloseIcon size={22} />
+                    </CloseButton>
+                  </Dialog.Close>
+
+                  <TopicDetailsContent activeRow={activeRow} />
+                </DialogContent>
+              </Dialog.Portal>
+            </Dialog.Root>
+          )}
+        </BodyTable>
+      )}
     </AppLayout>
   );
 }

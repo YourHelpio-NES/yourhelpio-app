@@ -17,7 +17,7 @@ import { CloseIcon } from '../../../assets/images/icons/close-icon';
 import { weakTopicTeacherColumns } from '../../../assets/shared/utils/table/weak-topic-teacher-column';
 import { useNavigate } from 'react-router-dom';
 import { ProgressCard } from '../../../components/progress-card';
-import { useTeacherCoursesWithStats } from '../../../assets/shared/hooks/useTeacherCoursesWithStats';
+import { useTeacherCourses } from '../../../assets/shared/hooks/useTeacherDashboard';
 import {
   useTeacherWeakTopics,
   type WeakTopicRow,
@@ -29,14 +29,12 @@ export default function MainCoursesPageTeacher() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const navigate = useNavigate();
 
-  const { courses, isLoading: coursesLoading } = useTeacherCoursesWithStats();
+  const { courses, isLoading: coursesLoading, error, refetch } = useTeacherCourses();
   const { rows: weakTopics, isLoading: topicsLoading } = useTeacherWeakTopics(courses);
   const { summary, fetchSummary } = useTopicSummary();
   const [activeRowId, setActiveRowId] = useState<number | null>(null);
 
   const activeRow = weakTopics.find((topic) => topic.id === activeRowId) ?? weakTopics[0] ?? null;
-  console.log(courses);
-  console.log(courses);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= BREAKPOINTS.ml);
@@ -44,9 +42,13 @@ export default function MainCoursesPageTeacher() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const activeTopicId = activeRow?.id;
+  useEffect(() => {
+    if (activeTopicId) void fetchSummary(activeTopicId);
+  }, [activeTopicId, fetchSummary]);
+
   const handleRowClick = (row: WeakTopicRow) => {
     setActiveRowId(row.id);
-    fetchSummary(row.id);
 
     if (isMobile) {
       setIsModalOpen(true);
@@ -54,7 +56,7 @@ export default function MainCoursesPageTeacher() {
   };
 
   return (
-    <AppLayout loadingState={topicsLoading || coursesLoading}>
+    <AppLayout loadingState={coursesLoading}>
       <BasicBlock className="align-items-start" $gap={24}>
         <Button
           $type={'large'}
@@ -67,7 +69,14 @@ export default function MainCoursesPageTeacher() {
           <TextBody $medium>Додати курс</TextBody>
         </Button>
 
-        {courses.length === 0 ? (
+        {error && courses.length === 0 ? (
+          <BasicBlock className="align-items-start">
+            <TextBody role="alert">Не вдалося завантажити курси.</TextBody>
+            <Button type="button" onClick={() => void refetch()}>
+              Спробувати ще раз
+            </Button>
+          </BasicBlock>
+        ) : courses.length === 0 ? (
           <TextBody>У вас ще немає створених курсів</TextBody>
         ) : (
           <TableBlock
@@ -89,11 +98,11 @@ export default function MainCoursesPageTeacher() {
                 </span>
                 <span>
                   <SmallText>Кількість тем:</SmallText>
-                  <TextBody $label>{item.topicsCount}</TextBody>
+                  <TextBody $label>{item.topics_count ?? '—'}</TextBody>
                 </span>
                 <span>
                   <SmallText>Студентів на курсі:</SmallText>
-                  <TextBody $label>{item.studentsCount}</TextBody>
+                  <TextBody $label>{item.students_count ?? '—'}</TextBody>
                 </span>
                 <span>
                   <SmallText>Дата створення:</SmallText>
@@ -106,9 +115,11 @@ export default function MainCoursesPageTeacher() {
           </TableBlock>
         )}
 
+        {topicsLoading && <TextBody>Завантажуємо статистику за темами…</TextBody>}
         {weakTopics.length > 0 && (
           <BodyTable>
             <BasicBlock className="flex-grow-1">
+              <TextBody $label>Теми з низьким засвоєнням</TextBody>
               <SimpleTable
                 data={weakTopics}
                 columns={weakTopicTeacherColumns}

@@ -105,7 +105,7 @@ const PageLayout = styled.div`
 
   ::-webkit-scrollbar-thumb {
     background-color: ${COLORS.boxShadow};
-    border: 1px solid ${COLORS.secondary};
+    border: 1px solid ${COLORS.primaryShadow};
     border-radius: 100px;
   }
 `;

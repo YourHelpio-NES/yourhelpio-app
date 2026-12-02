@@ -7,6 +7,7 @@ import { LabelValue } from '../../../../../components/topic-details-content';
 
 export default function ReviewStep() {
   const { formData, setStepValid } = useCourseCreate();
+  const topics = formData.topicIds ?? [];
 
   useEffect(() => {
     setStepValid(3, true);
@@ -25,11 +26,12 @@ export default function ReviewStep() {
       </BasicBlock>
       <BasicBlock $gap={8} className="py-3">
         <TextBody $label>Теми:</TextBody>
-        <SmallText>
-          Після створення AI автоматично згенерує опис, складність і ключові поняття для кожної теми
-        </SmallText>
-
-        {formData.topicIds!.map((item, index) => (
+        {topics.length === 0 && (
+          <SmallText>
+            Після створення курсу завантажте матеріали, щоб отримати пропозиції тем.
+          </SmallText>
+        )}
+        {topics.map((item, index) => (
           <TextBody key={item.name} $medium>
             {index + 1}. {item.name}
           </TextBody>
