@@ -40,7 +40,6 @@ export default function ProfilePage() {
   const [nameDraft, setNameDraft] = useState<string | null>(null);
 
   const [passwordFields, setPasswordFields] = useState<PasswordFields>(initialPasswordFields);
-
   const [passwordErrors, setPasswordErrors] = useState<PasswordErrors>({});
 
   const logout = useAuthStore((state) => state.logout);
