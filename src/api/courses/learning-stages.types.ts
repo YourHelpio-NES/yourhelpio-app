@@ -12,7 +12,7 @@ export enum StudyTypeEnum {
   SHORT_CONTROL = 'SHORT_CONTROL',
   MICRO_TEST = 'MICRO_TEST',
   MIXED = 'MIXED',
-  FIX_ERRORS = 'FIX_ERRORS', // особливий стан, не прив'язаний до дня
+  FIX_ERRORS = 'FIX_ERRORS',
 }
 
 export enum StudyStatusEnum {
@@ -21,8 +21,6 @@ export enum StudyStatusEnum {
   PLANNED = 'PLANNED',
 }
 
-// stage (0-4, реальне поле з бекенду StudentProgress) → лейбли для UI
-// day і порядок — реальні (STAGE_DAYS з бекенду), module/type — дизайн-рішення фронта
 export const STAGE_DEFINITIONS = [
   { stage: 0, day: StudyDayEnum.DAY_0, module: 'Основний модуль', type: StudyTypeEnum.REPETITION },
   { stage: 0, day: StudyDayEnum.DAY_0, module: 'Основний модуль', type: StudyTypeEnum.TRAINING },
@@ -87,18 +85,6 @@ export const topicDetailsMock = {
       type: StudyTypeEnum.SHORT_CONTROL,
       status: StudyStatusEnum.IN_PROGRESS,
     },
-    // {
-    //   day: StudyDayEnum.DAY_2,
-    //   module: 'Доробка прогалин',
-    //   type: StudyTypeEnum.FIX_ERRORS,
-    //   status: StudyStatusEnum.PLANNED,
-    // },
-    // {
-    //   day: StudyDayEnum.DAY_3,
-    //   module: 'Закріплення',
-    //   type: StudyTypeEnum.REPRODUCTION,
-    //   status: StudyStatusEnum.PLANNED,
-    // },
     {
       day: StudyDayEnum.DAY_7,
       module: 'Тижневий контроль',
@@ -113,27 +99,3 @@ export const topicDetailsMock = {
     },
   ],
 };
-
-// export const FAQ_QUESTIONS: FaqQuestion[] = [
-//   {
-//     id: 0,
-//     question: 'Що таке тип даних?',
-//     type: FilterTypesFaq.THEORY,
-//     topic: null,
-//     answer: null,
-//   },
-//   {
-//     id: 1,
-//     question: 'Для чого використовується Boolean?',
-//     type: FilterTypesFaq.THEORY,
-//     topic: 'Алгоритми проєктування',
-//     answer: 'Для перевірки умов. Має лише два значення: true або false.',
-//   },
-//   {
-//     id: 2,
-//     question: 'Чому важливо правильно обирати тип даних?',
-//     type: FilterTypesFaq.PRACTICE,
-//     topic: null,
-//     answer: null,
-//   },
-// ];

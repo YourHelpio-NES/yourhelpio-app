@@ -1,15 +1,15 @@
 import styled, { css } from 'styled-components';
+import { authWithInvite, getInviteCode } from '../../assets/shared/utils/courseInvite';
 import MainLayout from '../../components/widgets/layout';
 import { COLORS } from '../../assets/styles/colors';
 import { TitleSection } from '../../components/title-section';
 import { TextBody } from '../../assets/styles/typography';
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { Button } from '../../components/button';
 import { BasicBlock } from '../../components/blocks';
 import { RolesEnum } from '../../assets/shared/constants/roles';
 import RadioButton from '../../components/radio';
 import { useLocation, useNavigate } from 'react-router-dom';
-import googleIcon from '../../assets/images/icons/google-icon.svg';
 import { InputTypeEnum } from '../../assets/shared/constants/input';
 import Input from '../../components/input';
 import { Checkbox } from '../../components/checkbox';
@@ -20,26 +20,32 @@ import { ToastTypeEnum } from '../../assets/shared/constants/custom-toast';
 import { AuthForm, InputsLineBlock } from '../../components/widgets/form';
 
 export default function SignUpPage() {
-  const { form, onSubmit } = useSignUpForm();
+  const { form, onSubmit, isLoading } = useSignUpForm();
   const {
     control,
+    watch,
+    setValue,
     formState: { errors },
   } = form;
   const navigate = useNavigate();
   const location = useLocation();
+  const inviteCode = getInviteCode(location.search);
 
-  const courseInfo = new URLSearchParams(location.search).get('course');
-  const [selectedRole, setSelectedRole] = useState<RolesEnum | null>(() =>
-    courseInfo ? RolesEnum.STUDENT : null
-  );
+  const selectedRole = watch('role');
+
+  useEffect(() => {
+    if (inviteCode) {
+      setValue('role', RolesEnum.STUDENT);
+    }
+  }, [inviteCode, setValue]);
 
   return (
     <MainLayout>
       <AuthForm>
         <TitleSection
           title={
-            courseInfo
-              ? `Реєстрація на курс «${courseInfo}»`
+            inviteCode
+              ? 'Реєстрація за запрошенням'
               : selectedRole == RolesEnum.TEACHER
                 ? 'Реєстрація викладача'
                 : selectedRole == RolesEnum.STUDENT
@@ -49,18 +55,26 @@ export default function SignUpPage() {
           subtitle="Навчальна платформа з адаптивними завданнями, що формуються відповідно до вашого навчального плану"
           captionText="Реєстрація доступна лише для закладів-партнерів."
         />
-        <RadioBlock $disable={!!courseInfo?.length}>
+        <RadioBlock $disable={!!inviteCode?.length}>
           <TextBody $medium $color={COLORS.text}>
             Я реєструюсь як:
           </TextBody>
-          {Object.values(RolesEnum).map((role) => (
-            <RadioButton
-              key={role}
-              value={role}
-              selected={selectedRole}
-              setSelected={setSelectedRole}
-            />
-          ))}
+          <Controller
+            name="role"
+            control={control}
+            render={({ field }) => (
+              <>
+                {Object.values(RolesEnum).map((role) => (
+                  <RadioButton
+                    key={role}
+                    value={role}
+                    selected={field.value}
+                    setSelected={() => field.onChange(role)}
+                  />
+                ))}
+              </>
+            )}
+          />
         </RadioBlock>
         {selectedRole && (
           <AuthBodyBlock>
@@ -170,7 +184,6 @@ export default function SignUpPage() {
                         $bgColor={'transparent'}
                         $txtColor={COLORS.accent}
                         className="p-0"
-                        // onClick={() => navigate('/')}
                       >
                         <TextBody $label $underline>
                           Умовами використання
@@ -183,7 +196,6 @@ export default function SignUpPage() {
                         $bgColor={'transparent'}
                         $txtColor={COLORS.accent}
                         className="p-0"
-                        // onClick={() => navigate('/')}
                       >
                         <TextBody $label $underline>
                           Політикою конфіденційності
@@ -196,13 +208,12 @@ export default function SignUpPage() {
             </BasicBlock>
             <BasicBlock width="100%" className="align-items-center">
               <Button
-                // disabled={!confirmRules}
+                disabled={isLoading}
                 $type="large"
                 width="65%"
                 $brColor={COLORS.accent}
                 $brWidth={'2'}
                 onClick={(e) => {
-                  console.log(errors);
                   if (errors.confirmRules?.message?.length) {
                     showToast(
                       ToastTypeEnum.WARNING,
@@ -217,19 +228,6 @@ export default function SignUpPage() {
               >
                 <TextBody $label>Зареєструватися</TextBody>
               </Button>
-              <Button
-                $type="large"
-                width="65%"
-                $bgColor={'transparent'}
-                $txtColor={COLORS.text}
-                $brColor={COLORS.secondary}
-                $brWidth={'2'}
-              >
-                <img src={googleIcon} alt="google-icon" />
-                <TextBody $label $color={COLORS.background}>
-                  Продовжити з Google
-                </TextBody>
-              </Button>
             </BasicBlock>
           </AuthBodyBlock>
         )}
@@ -242,7 +240,7 @@ export default function SignUpPage() {
             width="auto"
             $bgColor={'transparent'}
             $txtColor={COLORS.accent}
-            onClick={() => navigate('/sign-in')}
+            onClick={() => navigate(authWithInvite('/sign-in', inviteCode))}
           >
             <TextBody $label $underline>
               Увійти

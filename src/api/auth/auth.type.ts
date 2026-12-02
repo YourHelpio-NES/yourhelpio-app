@@ -10,6 +10,8 @@ export interface UserEntity {
   email: string;
   full_name: string;
   role: UserRole;
+  tutorial_completed?: boolean;
+  email_notifications?: boolean;
 }
 
 export interface RegisterPayload {

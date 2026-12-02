@@ -1,3 +1,4 @@
+import { authWithInvite, getInviteCode } from '../../assets/shared/utils/courseInvite';
 import MainLayout from '../../components/widgets/layout';
 import { COLORS } from '../../assets/styles/colors';
 import { TitleSection } from '../../components/title-section';
@@ -6,20 +7,20 @@ import Input from '../../components/input';
 import { InputTypeEnum } from '../../assets/shared/constants/input';
 import { Button } from '../../components/button';
 import { BasicBlock } from '../../components/blocks';
-import googleIcon from '../../assets/images/icons/google-icon.svg';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useSignInForm } from '../../assets/shared/hooks/validators/useSignInForm';
 import { Controller } from 'react-hook-form';
 import { AuthForm } from '../../components/widgets/form';
 
 export default function SignInPage() {
-  const { form, onSubmit } = useSignInForm();
+  const { form, onSubmit, isLoading } = useSignInForm();
   const {
     control,
     formState: { errors },
   } = form;
 
   const navigate = useNavigate();
+  const inviteCode = getInviteCode(useLocation().search);
 
   return (
     <MainLayout className="">
@@ -64,7 +65,13 @@ export default function SignInPage() {
             width="auto"
             $bgColor={'transparent'}
             $txtColor={COLORS.accent}
-            onClick={() => navigate('/forgot-password')}
+            onClick={() =>
+              navigate(
+                inviteCode
+                  ? `/forgot-password?code=${encodeURIComponent(inviteCode)}`
+                  : '/forgot-password'
+              )
+            }
             className={'ms-auto'}
           >
             <TextBody $label $color={COLORS.accent}>
@@ -78,22 +85,10 @@ export default function SignInPage() {
             width="65%"
             $brColor={COLORS.accent}
             $brWidth={'2'}
+            disabled={isLoading}
             onClick={onSubmit}
           >
             <TextBody $label>Увійти</TextBody>
-          </Button>
-          <Button
-            $type="large"
-            width="65%"
-            $bgColor={'transparent'}
-            $txtColor={COLORS.text}
-            $brColor={COLORS.secondary}
-            $brWidth={'2'}
-          >
-            <img src={googleIcon} alt="google-icon" />
-            <TextBody $label $color={COLORS.background}>
-              Продовжити з Google
-            </TextBody>
           </Button>
           <span className="w-100 d-flex flex-wrap align-items-center justify-content-center gap-1">
             <TextBody $label $color={COLORS.secondary}>
@@ -104,7 +99,7 @@ export default function SignInPage() {
               width="auto"
               $bgColor={'transparent'}
               $txtColor={COLORS.primary}
-              onClick={() => navigate('/sign-up')}
+              onClick={() => navigate(authWithInvite('/sign-up', inviteCode))}
             >
               <TextBody $label $underline>
                 Зареєструватися

@@ -1,3 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { teacherCoursesKey } from '../../../../assets/shared/hooks/useTeacherDashboard';
+import { useAuthStore } from '../../../../store/auth.store';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { STEPS_CREATE_COURSE } from '../../../../assets/shared/create-steps/steps-route';
 import { StepStatusEnum, type StepCreating } from '../../../../assets/shared/create-steps/type';
@@ -11,11 +14,18 @@ import { Button } from '../../../../components/button';
 import { useCourseCreate } from '../../../../assets/shared/hooks/useCourseCreate';
 import styled from 'styled-components';
 import { BREAKPOINTS, media } from '../../../../assets/styles/breakpoints';
+import { coursesApi } from '../../../../api/courses/courses.api';
+import { ToastTypeEnum } from '../../../../assets/shared/constants/custom-toast';
+import { getErrorMessage } from '../../../../assets/shared/utils/getErrorMessage';
+import showToast from '../../../../components/toast/show';
 
 export default function CourseCreateLayout() {
   const [currentStep, setCurrentStep] = useState<number>(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
-  const { isStepValid, resetForm } = useCourseCreate();
+  const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id);
+  const { formData, isStepValid, resetForm } = useCourseCreate();
 
   const currentStepItem = STEPS_CREATE_COURSE[currentStep];
   const isLast = currentStep === STEPS_CREATE_COURSE.length - 1;
@@ -35,11 +45,43 @@ export default function CourseCreateLayout() {
     navigate(`/teacher/courses/create/${currentStepItem.path}`);
   }, [currentStepItem, navigate]);
 
+  const handleCreateCourse = async () => {
+    const title = formData.title?.trim();
+    if (!title || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const {
+        data: { course },
+      } = await coursesApi.createCourse({
+        title,
+        description: formData.description || undefined,
+      });
+      let topicWarning: string | undefined;
+      try {
+        for (const topic of formData.topicIds ?? []) {
+          await coursesApi.createTopic(course.id, { title: topic.name });
+        }
+      } catch (error) {
+        topicWarning = getErrorMessage(error, 'Не вдалося додати всі теми.');
+      }
+
+      void queryClient.invalidateQueries({ queryKey: teacherCoursesKey(userId) });
+      resetForm();
+      navigate(`/teacher/courses/${course.id}/created`, {
+        state: { inviteCode: course.invite_code, courseTitle: course.title, topicWarning },
+        replace: true,
+      });
+    } catch (err: unknown) {
+      showToast(ToastTypeEnum.ERROR, 'Помилка', getErrorMessage(err, 'Не вдалося створити курс'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleNext = () => {
     if (!canProceed) return;
     if (isLast) {
-      navigate(`/teacher/courses/main`);
-      resetForm();
+      void handleCreateCourse();
       return;
     }
     setCurrentStep((s) => s + 1);
@@ -71,6 +113,7 @@ export default function CourseCreateLayout() {
                 $txtColor={COLORS.accent}
                 $brWidth="2"
                 onClick={handleBack}
+                disabled={isSubmitting}
               >
                 <TextBody $medium>Назад</TextBody>
               </Button>
@@ -79,14 +122,16 @@ export default function CourseCreateLayout() {
             <Button
               $brWidth="2"
               onClick={handleNext}
-              disabled={!canProceed}
+              disabled={!canProceed || isSubmitting}
               style={{
                 opacity: canProceed ? 1 : 0.45,
                 cursor: canProceed ? 'pointer' : 'not-allowed',
               }}
               title={!canProceed ? "Заповніть обов'язкові поля" : undefined}
             >
-              <TextBody $medium>{isLast ? 'Створити курс' : 'Продовжити'}</TextBody>
+              <TextBody $medium>
+                {isSubmitting ? 'Створюємо...' : isLast ? 'Створити курс' : 'Продовжити'}
+              </TextBody>
             </Button>
           </span>
         </main>

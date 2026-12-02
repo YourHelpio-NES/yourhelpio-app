@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import { TextBody } from '../assets/styles/typography';
 import { COLORS } from '../assets/styles/colors';
 import type { CourseProgressResponse } from '../api/courses/details.types';
-import { useTopicDetailsStudent } from '../assets/shared/hooks/useTopicDetailsStudent';
+import { useTopicDetailsStudent } from '../assets/shared/hooks/useTopicDetails';
 
 const RootLabel = styled(TextBody)`
   color: ${COLORS.text};
@@ -121,14 +121,6 @@ export const MobileTopicTree = ({
                 <AccLabel $medium data-label $active={opened === item.topic_id}>
                   {item.title}
                 </AccLabel>
-
-                {/* <AccRight>
-                {item.done && <Badge $variant="done">✓ Завершено</Badge>}
-                {opened === item.id && !item.done && <Badge $variant="active">Активна</Badge>}
-                <Chevron $open={isOpen} aria-hidden="true">
-                  ›
-                </Chevron>
-              </AccRight> */}
               </AccHeader>
 
               <AccBody $open={isOpen} id={`acc-body-${item.topic_id}`} role="region">

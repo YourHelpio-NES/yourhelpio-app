@@ -15,22 +15,9 @@ const drawLine = keyframes`
   to   { transform: scaleY(1); }
 `;
 
-// ─── Styled ───────────────────────────────────────────────────────────────────
-
 const Wrap = styled.div`
   display: flex;
   flex-direction: column;
-
-  /* На мобільному — горизонтальний stepper */
-  /* @media (max-width: 760px) {
-    flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-      display: none;
-    }
-    padding-bottom: 4px;
-  } */
 `;
 
 const StepItem = styled.div`
@@ -121,7 +108,6 @@ const Line = styled.div<{ $done: boolean }>`
   width: 2px;
   flex: 1;
   min-height: 24px;
-  /* margin: 2px 0; */
   transform-origin: top;
   animation: ${drawLine} 0.4s ease both;
   background: ${({ $done }) =>
@@ -133,9 +119,7 @@ const Line = styled.div<{ $done: boolean }>`
   ${media(BREAKPOINTS.sm)} {
     width: 2px;
     min-height: 28px;
-    /* height: 2px; */
     flex: 1;
-    /* margin: 0 2px; */
     transform-origin: left;
   }
 `;
@@ -166,8 +150,6 @@ const Desc = styled(SmallText)<{ $status: StepStatusEnum }>`
     $status === StepStatusEnum.PENDING ? COLORS.secondary : COLORS.secondaryDark};
 `;
 
-// ─── Stepper ──────────────────────────────────────────────────────────────────
-
 export const Stepper = ({ steps }: { steps: StepCreating[] }) => (
   <Wrap role="list" aria-label="Кроки">
     {steps.map((step, i) => {
@@ -186,10 +168,7 @@ export const Stepper = ({ steps }: { steps: StepCreating[] }) => (
                     : `${step.name} — очікує`
               }
             >
-              {step.status === StepStatusEnum.DONE && (
-                /* іконка — заміни на свою */
-                <DoneIcon color={COLORS.lighterBg} />
-              )}
+              {step.status === StepStatusEnum.DONE && <DoneIcon color={COLORS.lighterBg} />}
             </Circle>
 
             {!isLast && <Line $done={step.status === StepStatusEnum.DONE} aria-hidden="true" />}

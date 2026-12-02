@@ -35,7 +35,6 @@ export default function ErrorItem(error: QuizResultError) {
         <ExplanationInner>
           <ExplanationCard $open={open}>
             <ExplanationHeader>
-              {/* іконка — підключи свою або використай будь-яку бібліотеку */}
               <FileIcon />
               <TextBody $medium>Пояснення</TextBody>
             </ExplanationHeader>
@@ -55,7 +54,7 @@ const fadeIn = keyframes`
   to   { opacity: 1; transform: translateY(0); }
 `;
 
-const ErrorItemWrapper = styled.div<{ $open: boolean }>`
+export const ErrorItemWrapper = styled.div<{ $open: boolean }>`
   padding-bottom: ${({ $open }) => ($open ? '12px' : '0')};
   border-bottom: 1px solid ${({ $open }) => ($open ? COLORS.primary : COLORS.primaryShadow)};
   display: flex;

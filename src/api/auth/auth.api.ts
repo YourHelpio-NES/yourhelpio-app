@@ -18,6 +18,15 @@ export const authApi = {
   updateMe: (full_name: string) =>
     axiosInstance.patch<{ user: UserEntity }>('/auth/me', { full_name }),
 
+  setEmailNotifications: (enabled: boolean, full_name: string) =>
+    axiosInstance.patch<{ user: UserEntity }>('/auth/me', {
+      full_name: full_name,
+      email_notifications: enabled,
+    }),
+
+  setTutorial: (completed: boolean) =>
+    axiosInstance.post<{ user: UserEntity }>('/auth/me/tutorial', { completed }),
+
   changePassword: (payload: ChangePasswordPayload) =>
     axiosInstance.post<{ message: string }>('/auth/me/change-password', payload),
 };

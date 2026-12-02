@@ -4,26 +4,17 @@ import { BasicBlock, basicShadow } from '../../../components/blocks';
 import AppLayout from '../../../components/widgets/app/layout';
 import { COLORS } from '../../../assets/styles/colors';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  GeneralKeywords,
-  LabelValue,
-  ResultStudyingBlock,
-} from '../../../components/topic-details-content';
-import { getColorByPercentage } from '../../../assets/shared/utils/color';
+import { GeneralKeywords, ResultStudyingBlock } from '../../../components/topic-details-content';
 import { DoneIcon } from '../../../assets/images/icons/done-icon';
 import { SparklesIcon } from '../../../assets/images/icons/sparkles-icon';
 import { Button } from '../../../components/button';
 import { BREAKPOINTS, media } from '../../../assets/styles/breakpoints';
 import { LinkTitle } from '../../../components/title-section';
-import { useTopicDetailsStudent } from '../../../assets/shared/hooks/useTopicDetailsStudent';
+import { useTopicDetailsStudent } from '../../../assets/shared/hooks/useTopicDetails';
 import { useEffect } from 'react';
 import { useCourseDetailsStudent } from '../../../assets/shared/hooks/useCourseDetailsStudent';
 import { useLearningStages } from '../../../assets/shared/hooks/useLearningStages';
-import {
-  studyDayLabels,
-  StudyStatusEnumCode,
-  StudyTypeEnumCode,
-} from '../../../assets/shared/constants/topicDays';
+import { studyDayLabels, StudyTypeEnumCode } from '../../../assets/shared/constants/topicDays';
 import { StudyStatusEnum } from '../../../api/courses/learning-stages.types';
 import { useCourseMaterials } from '../../../assets/shared/hooks/useCourseMaterials';
 import { useDownloadMaterial } from '../../../assets/shared/hooks/useDownloadCourseMaterial';
@@ -43,85 +34,104 @@ import linkIcon from '../../../assets/images/icons/link-icon.png';
 import { FileUploadIcon } from '../../../assets/images/icons/file-upload-icon';
 import { TableBlock } from '../dashboard';
 
+const reviewDateFormatter = new Intl.DateTimeFormat('uk-UA', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+});
+
+const materialIcons = {
+  pdf: pdfIcon,
+  docs: docsIcon,
+  image: imageIcon,
+  link: linkIcon,
+};
+
+const materialStatusLabels = {
+  pending: 'Обробляється',
+  failed: 'Помилка індексації',
+};
+
 export default function TopicsDetailsStudentPage() {
   const [searchParams] = useSearchParams();
-  const id = searchParams.get('id');
-
+  const topicId = Number(searchParams.get('id'));
+  const hasValidTopicId = Number.isSafeInteger(topicId) && topicId > 0;
   const navigate = useNavigate();
-  const { topic, isLoading: topicLoader, fetchTopic } = useTopicDetailsStudent();
+
+  const { topic: loadedTopic, isLoading: topicLoader, fetchTopic } = useTopicDetailsStudent();
+
   const { course, fetchCourse, isLoading: courseLoader } = useCourseDetailsStudent();
-  const topicCourse = course?.topics.find((x) => x.topic_id === topic?.id);
-  const stages = useLearningStages({
-    currentStage: topicCourse?.stage ?? 0,
-    inRemediation: topicCourse?.in_remediation ?? true,
-  });
 
   const { materials, isLoading: materialLoader, refetch } = useCourseMaterials();
   const { download, isLoading: isDownloading } = useDownloadMaterial();
 
-  useEffect(() => {
-    if (id) {
-      void fetchTopic(Number(id));
-    }
-  }, [id, fetchTopic]);
+  const topic = loadedTopic?.id === topicId ? loadedTopic : undefined;
+  const courseId = topic?.course_id;
+  const topicCourse =
+    course && course.course_id === courseId
+      ? course.topics.find((item) => item.topic_id === topicId)
+      : undefined;
+
+  const stages = useLearningStages({
+    currentStage: topicCourse?.stage ?? 0,
+    inRemediation: topicCourse?.in_remediation ?? false,
+  });
 
   useEffect(() => {
-    if (topic?.course_id) {
-      void fetchCourse(topic.course_id);
+    if (hasValidTopicId) {
+      void fetchTopic(topicId);
     }
-  }, [topic?.course_id, fetchCourse]);
+  }, [hasValidTopicId, topicId, fetchTopic]);
 
   useEffect(() => {
-    if (course?.course_id) {
-      void refetch(course.course_id);
+    if (courseId !== undefined) {
+      void fetchCourse(courseId);
+      void refetch(courseId);
     }
-  }, [course?.course_id, refetch]);
+  }, [courseId, fetchCourse, refetch]);
 
-  if (!topic) {
+  if (!hasValidTopicId || !topic) {
     return (
-      <AppLayout>
-        <TextBody>Не вдалося завантажити тему</TextBody>
+      <AppLayout loadingState={hasValidTopicId && topicLoader}>
+        {!hasValidTopicId && <TextBody>Некоректний ідентифікатор теми.</TextBody>}
+        {hasValidTopicId && !topicLoader && <TextBody>Не вдалося завантажити тему.</TextBody>}
       </AppLayout>
     );
   }
 
+  const reviewDate = topicCourse?.next_review ? new Date(topicCourse.next_review) : null;
+
+  const reviewDateLabel =
+    reviewDate && Number.isFinite(reviewDate.getTime())
+      ? reviewDateFormatter.format(reviewDate)
+      : null;
+
   return (
-    <AppLayout loadingState={courseLoader || topicLoader || materialLoader || isDownloading}>
+    <AppLayout loadingState={courseLoader || materialLoader || isDownloading}>
       <WrapBlock>
         <DetailsBlock $gap={24} className="p-0">
           <LinkTitle
             firstTitle={topic.title}
-            linkTo={`/student/study-plan?course=${course?.course_id}`}
+            linkTo={`/student/study-plan?course=${topic.course_id}`}
           />
-          <LabelValue label="Прогрес:">
-            {/* {topicDetailsMock.progress ? ( */}
-            <span className="d-flex gap-2 align-items-center">
-              <TextBody $medium $color={getColorByPercentage(topicCourse?.progress_pct ?? 0)}>
-                {topicCourse?.progress_pct}/100
-              </TextBody>
-              {topicCourse?.progress_pct === 100 && (
-                <DoneIcon size={28} color={COLORS.status.success} />
-              )}
-            </span>
-            {/* ) : (
-              <PasswordIcon size={24} />
-            )} */}
-          </LabelValue>
-          <ResultStudyingBlock learningOutcomesArr={topic.passport.outcomes} />
-          <GeneralKeywords keywordsArr={topic.passport.keywords} />
+
+          <ResultStudyingBlock learningOutcomesArr={topic.passport?.outcomes ?? []} />
+
+          <GeneralKeywords keywordsArr={topic.passport?.keywords ?? []} />
         </DetailsBlock>
+
         <DetailsBlock $gap={24} className="p-0">
           <TableBlock
             className="align-items-start"
             $bgColor={COLORS.lighterBg}
-            $gap={24}
+            $gap={16}
             $titleColor={COLORS.accent}
           >
-            <span className="d-flex gap-2 align-items-center">
+            <div className="d-flex gap-2 align-items-center">
               <SparklesIcon />
               <CardTitle>Коротко про тему</CardTitle>
-            </span>
-            <TextBody>{topic.passport.summary}</TextBody>
+            </div>
+
+            <TextBody>{topic.passport?.summary || 'Опис теми ще недоступний.'}</TextBody>
           </TableBlock>
 
           <TableBlock
@@ -130,59 +140,58 @@ export default function TopicsDetailsStudentPage() {
             $gap={12}
             $titleColor={COLORS.accent}
           >
-            <span className="d-flex gap-2 align-items-center">
-              <CardTitle>Матеріали курсу</CardTitle>
-            </span>
+            <CardTitle>Матеріали курсу</CardTitle>
+
+            {!materialLoader && materials.length === 0 && (
+              <SmallText>У курсі поки немає матеріалів.</SmallText>
+            )}
+
             {materials.length > 0 && (
-              <FileList className={'w-100'}>
-                {materials.map((f) => {
-                  const icon = getFileIconByText(f.file_path);
+              <FileList className="w-100">
+                {materials.map((file) => {
+                  const icon = getFileIconByText(file.file_path);
+                  const iconSource =
+                    icon === 'pdf' || icon === 'docs' || icon === 'image' || icon === 'link'
+                      ? materialIcons[icon]
+                      : attachIcon;
+                  const statusLabel =
+                    file.status === 'pending' || file.status === 'failed'
+                      ? materialStatusLabels[file.status]
+                      : null;
+
                   return (
                     <FileTop
+                      key={file.id}
                       style={{
                         border: `1px solid ${COLORS.boxShadow}`,
-                        padding: '8px',
-                        borderRadius: '8px',
+                        padding: 8,
+                        borderRadius: 8,
                       }}
                     >
-                      <FileIconWrap
-                        $type={icon}
-                        src={
-                          icon === 'pdf'
-                            ? pdfIcon
-                            : icon === 'docs'
-                              ? docsIcon
-                              : icon === 'image'
-                                ? imageIcon
-                                : icon === 'link'
-                                  ? linkIcon
-                                  : attachIcon
-                        }
-                      />
-                      <FileInfo>
-                        <SmallText $medium>
-                          {f.filename}
-                          {f.status === 'indexed' && (
-                            <DoneIcon color={COLORS.status.success} size={22} />
-                          )}
-                        </SmallText>
-                        <SmallText $color={COLORS.placeholder}>
-                          {new Date(f.uploaded_at).toLocaleDateString('uk-UA')}
-                        </SmallText>
-                      </FileInfo>
-                      {f.status === 'pending' && <SmallText>Завантажується</SmallText>}
+                      <FileIconWrap $type={icon} src={iconSource} />
 
-                      {!(isDownloading || f.status !== 'indexed') && (
+                      <FileInfo>
+                        <SmallText $medium>{file.filename}</SmallText>
+                        <SmallText $color={COLORS.placeholder}>
+                          {new Date(file.uploaded_at).toLocaleDateString('uk-UA')}
+                        </SmallText>
+                        {statusLabel && <SmallText>{statusLabel}</SmallText>}
+                      </FileInfo>
+
+                      {file.status === 'indexed' && (
                         <Button
-                          $bgColor={'transparent'}
-                          $brColor={'transparent'}
+                          type="button"
+                          $bgColor="transparent"
+                          $brColor="transparent"
                           width="auto"
-                          $brRadius={'8'}
+                          $brRadius="8"
                           $iconSize={24}
-                          $type={'small'}
+                          $type="small"
                           className="p-0"
                           style={{ transform: 'rotate(180deg)' }}
-                          onClick={() => download(course!.course_id, f.id, f.filename)}
+                          aria-label={`Завантажити ${file.filename}`}
+                          disabled={isDownloading}
+                          onClick={() => download(topic.course_id, file.id, file.filename)}
                         >
                           <FileUploadIcon color={COLORS.placeholder} size={20} />
                         </Button>
@@ -195,57 +204,114 @@ export default function TopicsDetailsStudentPage() {
           </TableBlock>
         </DetailsBlock>
       </WrapBlock>
+
       <DetailsBlock $gap={24} $titleColor={COLORS.accent} className="px-0">
         <CardTitle>Етапи навчання</CardTitle>
-        <StageList>
-          {stages.map((item, index) => (
-            <StageCard key={index}>
-              <StageInfo>
-                <TextBody $label>{studyDayLabels[item.day]}</TextBody>
 
-                <span>
-                  <TextBody>{item.module}</TextBody>
-                  <TextBody>—</TextBody>
-                  <TextBody $medium>{StudyTypeEnumCode[item.type]}</TextBody>
-                </span>
-              </StageInfo>
+        {!courseLoader && !topicCourse && (
+          <TextBody>Прогрес і етапи цієї теми поки недоступні.</TextBody>
+        )}
 
-              <Button
-                $type="large"
-                width=""
-                $bgColor={
-                  item.status === StudyStatusEnum.COMPLETED
-                    ? COLORS.secondary
-                    : item.status === StudyStatusEnum.IN_PROGRESS
-                      ? COLORS.accent
-                      : 'transparent'
+        {topicCourse && (
+          <>
+            <TableBlock className="align-items-start w-100" $bgColor={COLORS.lighterBg} $gap={6}>
+              <div className="d-flex w-100 flex-wrap justify-content-between gap-2">
+                <TextBody $medium>Прогрес теми</TextBody>
+                <TextBody $medium>{topicCourse.progress_pct}%</TextBody>
+              </div>
+
+              <progress
+                className="w-100"
+                aria-label="Прогрес теми"
+                value={topicCourse.progress_pct}
+                max={100}
+                style={{ accentColor: COLORS.primaryShadow }}
+              />
+
+              <span className="d-flex flex-column gap-1">
+                <TextBody>
+                  Набрано балів: <b>{topicCourse.current_score}</b>
+                </TextBody>
+                {topicCourse.topic_completed && (
+                  <div className="d-flex gap-2 align-items-center">
+                    <DoneIcon size={18} color={COLORS.status.success} />
+                    <SmallText $medium>Тему завершено</SmallText>
+                  </div>
+                )}
+                {!topicCourse.topic_completed && reviewDateLabel && (
+                  <SmallText>
+                    Заплановане повторення:{' '}
+                    <time dateTime={topicCourse.next_review ?? undefined}>{reviewDateLabel}</time>
+                  </SmallText>
+                )}
+                {!topicCourse.topic_completed && !reviewDateLabel && (
+                  <SmallText>Дату повторення ще не заплановано.</SmallText>
+                )}
+              </span>
+            </TableBlock>
+
+            {stages.length === 0 && <SmallText>Етапи навчання ще недоступні.</SmallText>}
+
+            <StageList>
+              {stages.map((item) => {
+                const isCompleted = item.status === StudyStatusEnum.COMPLETED;
+                const isCurrent =
+                  !topicCourse.topic_completed && item.status === StudyStatusEnum.IN_PROGRESS;
+
+                let statusLabel = 'Не пройдено';
+                if (isCompleted) {
+                  statusLabel = 'Виконано';
+                } else if (isCurrent) {
+                  statusLabel = 'Поточний етап';
+                } else if (!topicCourse.topic_completed) {
+                  statusLabel = 'Попереду';
                 }
-                $txtColor={
-                  item.status === StudyStatusEnum.COMPLETED ||
-                  item.status === StudyStatusEnum.IN_PROGRESS
-                    ? COLORS.background
-                    : COLORS.secondary
-                }
-                $brColor={
-                  item.status === StudyStatusEnum.IN_PROGRESS ? COLORS.accent : COLORS.secondary
-                }
-                disabled={item.status === StudyStatusEnum.COMPLETED}
-                $brWidth={'2'}
-                onClick={() => {
-                  if (item.status === StudyStatusEnum.IN_PROGRESS)
-                    navigate('/student/study-session/studying');
-                }}
-              >
-                <span className="d-flex gap-2 align-items-center">
-                  <TextBody $medium>{StudyStatusEnumCode[item.status]}</TextBody>
-                  {item.status === StudyStatusEnum.COMPLETED && (
-                    <DoneIcon size={24} color={COLORS.text} />
-                  )}
-                </span>
-              </Button>
-            </StageCard>
-          ))}
-        </StageList>
+
+                return (
+                  <StageCard
+                    key={`${item.day}-${item.module}-${item.type}`}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    className="flex-wrap gap-3"
+                    style={isCurrent ? { borderColor: COLORS.accent } : undefined}
+                  >
+                    <StageInfo>
+                      <TextBody $label>{studyDayLabels[item.day]}</TextBody>
+                      <span>
+                        <TextBody>{item.module}</TextBody>
+                        <TextBody>—</TextBody>
+                        <TextBody $medium>{StudyTypeEnumCode[item.type]}</TextBody>
+                      </span>
+                    </StageInfo>
+
+                    <div className="d-flex flex-wrap align-items-center gap-1">
+                      {isCompleted && <DoneIcon size={22} color={COLORS.status.success} />}
+
+                      <TextBody $medium $color={isCurrent ? COLORS.accent : undefined}>
+                        {statusLabel}
+                      </TextBody>
+
+                      {isCurrent && (
+                        <Button
+                          type="button"
+                          $type="large"
+                          width="auto"
+                          $bgColor={COLORS.accent}
+                          $txtColor={COLORS.background}
+                          className="py-2"
+                          onClick={() =>
+                            navigate(`/student/study-session/studying?topicId=${topicId}`)
+                          }
+                        >
+                          <TextBody $medium>До сесії</TextBody>
+                        </Button>
+                      )}
+                    </div>
+                  </StageCard>
+                );
+              })}
+            </StageList>
+          </>
+        )}
       </DetailsBlock>
     </AppLayout>
   );

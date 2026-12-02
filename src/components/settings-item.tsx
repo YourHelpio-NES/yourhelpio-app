@@ -1,109 +1,94 @@
-import type React from 'react';
+import type { ReactNode } from 'react';
 import styled from 'styled-components';
-import { BasicBlock, basicShadow } from './blocks';
-import { LangIcon } from '../assets/images/icons/lang-icon';
-import { ThemeIcon } from '../assets/images/icons/theme-icon';
-import { MailBoxIcon } from '../assets/images/icons/mail-box-icon';
-import type { JSX } from 'react';
-import type { ImageType } from '../assets/shared/constants/image';
 import { COLORS } from '../assets/styles/colors';
 import { TextBody } from '../assets/styles/typography';
-import { Button } from './button';
-import { media } from '../assets/styles/breakpoints';
 
-interface SettingItemProps {
+interface SettingsItemProps {
+  icon: ReactNode;
   title: string;
-  desc: string;
-  icon: string;
+  description: string;
+  children: ReactNode;
 }
 
-const icons: Record<string, ({ color, size }: ImageType) => JSX.Element> = {
-  lang: LangIcon,
-  theme: ThemeIcon,
-  email: MailBoxIcon,
-};
-
-export const SettingItem = ({
-  title,
-  desc,
-  icon,
-  children,
-}: React.PropsWithChildren<SettingItemProps>) => {
+export default function SettingsItem({ icon, title, description, children }: SettingsItemProps) {
   return (
-    <BaseBlock
-      width="auto"
-      $direction="row"
-      className={`${icon === 'lang' ? 'align-items-center' : ''} ${icon === 'email' ? 'flex-nowrap' : ''}`}
-      $gap={32}
-    >
-      <div className={`d-flex gap-3 ${icon === 'email' ? 'flex-grow-1 w-auto ' : ''}`}>
-        {icons[icon]({ color: COLORS.text })}
-        <span>
+    <SettingsItemBlock className={`${title === 'Тема оформлення' ? 'align-items-start' : ''}`}>
+      <SettingsInfo>
+        <SettingsIcon>{icon}</SettingsIcon>
+
+        <SettingsDescription>
           <TextBody $label>{title}</TextBody>
-          <TextBody>{desc}</TextBody>
-        </span>
-      </div>
-      <BasicBlock
-        className={`align-items-start ${icon === 'email' ? 'w-auto ' : ''}`}
-        $direction="row"
-      >
-        {children}
-      </BasicBlock>
-    </BaseBlock>
+          <TextBody>{description}</TextBody>
+        </SettingsDescription>
+      </SettingsInfo>
+
+      <SettingsActions>{children}</SettingsActions>
+    </SettingsItemBlock>
   );
-};
+}
 
-const BaseBlock = styled(BasicBlock)`
-  padding: 24px;
-  border-radius: 24px;
-  ${basicShadow};
-  svg {
-    flex-shrink: 0;
-  }
+const SettingsItemBlock = styled.div`
+  width: 100%;
+  box-sizing: border-box;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+
   background-color: ${COLORS.lighterBg};
-  ${BasicBlock} {
-    background-color: ${COLORS.lighterBg};
-    display: flex;
+  border-radius: 16px;
+  padding: 18px 20px;
 
-    ${Button} {
-      flex-grow: 1;
-    }
+  @media (max-width: 650px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 16px;
   }
-  span[data-type='theme-type'] {
-    display: flex;
-    align-items: flex-end;
-    width: 250px;
-    height: 150px;
-    border: 3px solid ${COLORS.secondary};
-    border-radius: 24px;
-    background-repeat: no-repeat;
-    background-size: 110%;
-    transition: border 0.15s ease-in;
-  }
+`;
 
-  span[data-type='theme-type-active'] {
-    display: block;
-    width: 20px;
-    height: 20px;
-    border: 4px solid ${COLORS.primary};
-    border-radius: 50%;
-    margin: 8px;
-    transition:
-      opacity 0.15s ease-in,
-      transform 0.15s ease-in;
-  }
+const SettingsInfo = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+`;
 
-  ${media(895)} {
-    flex-wrap: wrap;
-    span[data-type='theme-type'] {
-      width: 300px;
-      height: 170px;
-    }
+const SettingsIcon = styled.span`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 24px;
+  height: 24px;
+
+  svg {
+    width: 22px;
+    height: 22px;
   }
-  ${media(680)} {
-    span[data-type='theme-type'] {
-      height: 140px;
-      width: 50%;
-    }
+`;
+
+const SettingsDescription = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+`;
+
+const SettingsActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+
+  flex-shrink: 0;
+  max-width: 48%;
+
+  @media (max-width: 650px) {
+    max-width: 100%;
   }
 `;

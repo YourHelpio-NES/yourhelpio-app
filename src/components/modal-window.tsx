@@ -114,12 +114,6 @@ const ModalWindowStyle = styled.div<{ $isVisible: boolean }>`
     justify-content: center;
   }
 
-  .title {
-    /* font-size: 16px;
-    font-weight: 500;
-    margin: 0; */
-  }
-
   .close-btn {
     background: none;
     border: none;

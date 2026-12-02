@@ -3,10 +3,7 @@ import { TextBody } from '../../../styles/typography';
 import { PasswordIcon } from '../../../images/icons/password-icon';
 import { DoneIcon } from '../../../images/icons/done-icon';
 import { COLORS } from '../../../styles/colors';
-import {
-  type TopicDetailTeacherRow,
-  type TopicProblemTeacherRow,
-} from '../../constants/details-course';
+import { TopicDetailsStatusEnum, type TopicDetailTeacherRow } from '../../constants/details-course';
 import {
   RowTableActions,
   StatusTopicButton,
@@ -15,13 +12,14 @@ import {
 import { getColorByPercentage } from '../color';
 import type { CourseTopicProgress } from '../../../../api/courses/details.types';
 import { StudyDayEnum, studyDayLabels } from '../../constants/topicDays';
+import type { TopicListItem } from '../../../../api/courses/courses.types';
 
 const topicsTableCols: ColumnDef<CourseTopicProgress>[] = [
   {
     accessorKey: 'topicName',
     cell: ({ row }) => (
       <span className="d-flex gap-3 align-items-center">
-        <TextBody>{row.original.topic_id}.</TextBody>
+        <TextBody>{row.index + 1}.</TextBody>
         <TextBody $medium>{row.original.title}</TextBody>
       </span>
     ),
@@ -84,28 +82,45 @@ export const topicsTeacherTableCol: ColumnDef<TopicDetailTeacherRow>[] = [
   },
 ];
 
-export const topicsProblemTeacherTableCol: ColumnDef<TopicProblemTeacherRow>[] = [
+export const topicsTableColumns: ColumnDef<TopicListItem>[] = [
   {
     accessorKey: 'topicName',
     cell: ({ row }) => (
       <span className="d-flex gap-3 align-items-center">
-        <TextBody>{row.original.id}.</TextBody>
-        <TextBody $medium>{row.original.topicName}</TextBody>
+        <TextBody>{row.index + 1}.</TextBody>
+        <TextBody $medium>{row.original.title}</TextBody>
       </span>
     ),
     header: 'Тема',
   },
   {
-    accessorKey: 'group',
-    cell: ({ row }) => <TextBody>{row.original.group}</TextBody>,
-    header: 'Група',
+    accessorKey: 'status',
+    cell: ({ row }) => <StatusTopicButton status={TopicDetailsStatusEnum[row.original.status]} />,
+    header: 'Статус',
+  },
+];
+
+export const topicsProblemTeacherTableCol: ColumnDef<{
+  topicId: number;
+  title: string;
+  avgProgress: number;
+}>[] = [
+  {
+    accessorKey: 'topicName',
+    cell: ({ row }) => (
+      <span className="d-flex gap-3 align-items-center">
+        <TextBody>{row.index + 1}.</TextBody>
+        <TextBody $medium>{row.original.title}</TextBody>
+      </span>
+    ),
+    header: 'Тема',
   },
   {
     id: 'level',
     header: 'Рівень засвоєння',
     cell: ({ row }) => (
-      <TextBody $medium $color={getColorByPercentage(row.original.level)}>
-        {row.original.level}%
+      <TextBody $medium $color={getColorByPercentage(row.original.avgProgress)}>
+        {row.original.avgProgress}%
       </TextBody>
     ),
   },

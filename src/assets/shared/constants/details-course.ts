@@ -1,11 +1,13 @@
 import { AnalysisIcon } from '../../images/icons/analytics-icon';
 import { CompassIcon } from '../../images/icons/compass-icon';
 import { DoneTaskIcon } from '../../images/icons/done-task-icon';
+import { FileIcon } from '../../images/icons/file-icon';
 import { LayersIcon } from '../../images/icons/layers-icon';
 import { StudentIcon } from '../../images/icons/student-icon';
 
 export const detailsTabs = [
   { title: 'Огляд', link: 'overview', icon: CompassIcon },
+  { title: 'Матеріали', link: 'materials', icon: FileIcon },
   { title: 'Теми', link: 'topics', icon: LayersIcon },
   { title: 'Результати навчання', link: 'learning-outcomes', icon: DoneTaskIcon },
   { title: 'Студенти', link: 'students', icon: StudentIcon },
@@ -14,7 +16,8 @@ export const detailsTabs = [
 
 export enum TopicDetailsStatusEnum {
   APPROVED = 'Схвалено',
-  IN_PROGRESS = 'В обробці',
+  PROCESSING = 'В обробці',
+  FAILED = 'Помилка генерації',
   DONE = 'Готово',
   NO_MATERIALS = 'Немає матеріалів',
 }

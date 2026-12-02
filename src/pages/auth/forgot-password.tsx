@@ -1,74 +1,21 @@
-import styled from 'styled-components';
+import { Link, useLocation } from 'react-router-dom';
 import MainLayout from '../../components/widgets/layout';
-import { COLORS } from '../../assets/styles/colors';
+import { AuthForm } from '../../components/widgets/form';
 import { TitleSection } from '../../components/title-section';
-import { TextBody } from '../../assets/styles/typography';
-import Input from '../../components/input';
-import { useState } from 'react';
-import { InputTypeEnum } from '../../assets/shared/constants/input';
-import { Button } from '../../components/button';
-import { BasicBlock } from '../../components/blocks';
-import { useNavigate } from 'react-router-dom';
-import { ArrowIcon } from '../../assets/images/icons/arrow-icon';
+import { authWithInvite, getInviteCode } from '../../assets/shared/utils/courseInvite';
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState<string>('');
-
-  const navigate = useNavigate();
+  const { search } = useLocation();
 
   return (
     <MainLayout className="">
       <AuthForm>
         <TitleSection
-          title="Забули пароль?"
-          subtitle="Вкажіть свою електронну пошту для відновлення пароля."
+          title="Відновлення пароля"
+          subtitle="Для відновлення доступу зверніться до адміністратора вашого закладу."
         />
-        <BasicBlock>
-          <Input
-            type={InputTypeEnum.EMAIL}
-            value={email}
-            setValue={setEmail}
-            label="Електронна пошта"
-            placeholder="Example@university.edu.ua"
-          />
-        </BasicBlock>
-
-        <BasicBlock width="100%" className="align-items-center">
-          <Button $type="large" width="65%" $brColor={COLORS.accent} $brWidth={'2'}>
-            <TextBody $label>Надіслати</TextBody>
-          </Button>
-        </BasicBlock>
-
-        <span className="w-100 d-flex align-items-center justify-content-between">
-          <Button
-            $type="text"
-            width="auto"
-            $bgColor={'transparent'}
-            $txtColor={COLORS.text}
-            onClick={() => navigate(-1)}
-          >
-            <ArrowIcon />
-            <TextBody $label>Назад</TextBody>
-          </Button>
-          <Button $type="text" width="auto" $bgColor={'transparent'} $txtColor={COLORS.accent}>
-            <TextBody $label $color={COLORS.accent}>
-              Надіслати ще раз
-            </TextBody>
-          </Button>
-        </span>
+        <Link to={authWithInvite('/sign-in', getInviteCode(search))}>Повернутися до входу</Link>
       </AuthForm>
     </MainLayout>
   );
 }
-
-const AuthForm = styled.div`
-  width: 45%;
-  border: 3px solid ${COLORS.secondary};
-  border-radius: 24px;
-  padding: 60px;
-  margin: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 40px;
-`;

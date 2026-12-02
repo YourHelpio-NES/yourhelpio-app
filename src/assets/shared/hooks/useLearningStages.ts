@@ -14,8 +14,8 @@ export interface StageItem {
 }
 
 interface UseLearningStagesParams {
-  currentStage: number; // з StudentProgress.stage (0-4)
-  inRemediation: boolean; // з StudentProgress.in_remediation
+  currentStage: number;
+  inRemediation: boolean;
 }
 
 export const useLearningStages = ({
@@ -35,8 +35,6 @@ export const useLearningStages = ({
       return { day: def.day, module: def.module, type: def.type, status };
     });
 
-    // Доробка прогалин — окремий стан, не прив'язаний до конкретного дня.
-    // Вставляємо одразу після поточного етапу, тільки якщо студент реально в ремедіації.
     if (inRemediation) {
       const currentDay = STAGE_DEFINITIONS.find((d) => d.stage === currentStage)?.day;
       const insertIndex = stages.findIndex((s) => s.status === StudyStatusEnum.IN_PROGRESS) + 1;

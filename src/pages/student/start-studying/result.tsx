@@ -1,6 +1,4 @@
 import styled from 'styled-components';
-import { StudyQuestionCardIcon } from '../../../assets/images/icons/study-question-card-icon';
-import { testSessionMock } from '../../../assets/shared/data/test-session';
 import { COLORS } from '../../../assets/styles/colors';
 import { CardTitle, TextBody } from '../../../assets/styles/typography';
 import { QuestionCardBlock } from '../../../components/question-card';
@@ -9,120 +7,156 @@ import { LabelValue, LabelValueStyle } from '../../../components/topic-details-c
 import AppLayout from '../../../components/widgets/app/layout';
 import { BodyTable } from '../study-plan';
 import { getColorByPercentage } from '../../../assets/shared/utils/color';
-import { testQuizSession } from '../../../assets/shared/data/test-session-result';
 import { DoneIcon } from '../../../assets/images/icons/done-icon';
-import { StageCard, StageInfo } from '../topics/details';
-import { Button } from '../../../components/button';
-import { CalendarIcon } from '../../../assets/images/icons/calendar-icon';
 import { BasicBlock, basicShadow } from '../../../components/blocks';
 import { CancelIcon } from '../../../assets/images/icons/cancel-icon';
-import ErrorItem from '../../../components/error-result-item';
+import ErrorItem, { ErrorItemWrapper } from '../../../components/error-result-item';
 import { BREAKPOINTS, media } from '../../../assets/styles/breakpoints';
+import { buildSessionStats } from '../../../assets/shared/utils/mapTaskToQuestion';
+import type {
+  QuestionAnswer,
+  StudentProgressResponse,
+} from '../../../assets/shared/constants/questions';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useLearningStages } from '../../../assets/shared/hooks/useLearningStages';
+import { StudyStatusEnum } from '../../../api/courses/learning-stages.types';
+import { StageCard, StageInfo } from '../topics/details';
+import { useEffect, useRef, useState } from 'react';
+import { StudyTypeEnumCode } from '../../../assets/shared/constants/topicDays';
+import { useTopicDetailsStudent } from '../../../assets/shared/hooks/useTopicDetails';
+import { Button } from '../../../components/button';
+import { ExitIcon } from '../../../assets/images/icons/exit-icon';
+
+interface LocationState {
+  answers: QuestionAnswer[];
+  progress: StudentProgressResponse | null;
+  topicId: number;
+}
 
 export default function StudyingResult() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = location.state as LocationState | null;
+  const { topic, isLoading: topicLoader, fetchTopic } = useTopicDetailsStudent();
+  const stages = useLearningStages({
+    currentStage: state?.progress?.stage ?? 0,
+    inRemediation: state?.progress?.in_remediation ?? false,
+  });
+
+  const questionCardRef = useRef<HTMLDivElement>(null);
+  const [matchedHeight, setMatchedHeight] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (!questionCardRef.current) return;
+
+    const observer = new ResizeObserver(() => {
+      if (questionCardRef.current) {
+        setMatchedHeight(questionCardRef.current.offsetHeight);
+      }
+    });
+
+    observer.observe(questionCardRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (state?.topicId) {
+      void fetchTopic(Number(state?.topicId));
+    }
+  }, [state?.topicId, fetchTopic]);
+
+  if (!state?.answers) {
+    return <Navigate to="/student/dashboard" replace />;
+  }
+
+  const stats = buildSessionStats(state.answers);
+
+  const nextStage =
+    stages.find((s) => s.status === StudyStatusEnum.PLANNED) ??
+    stages.find((s) => s.status === StudyStatusEnum.IN_PROGRESS);
+
   return (
-    <AppLayout>
+    <AppLayout loadingState={topicLoader}>
       <LinkTitle
-        firstTitle={'topicDetailsMock.title[0]'}
-        secondTitle={'topicDetailsMock.title[1]'}
+        firstTitle={'Результати сесії'}
+        secondTitle={`Тема «${topic?.title}»`}
+        linkTo={`/student/study-plan?course=${topic?.course_id}`}
       />
       <BodyTable className="gap-md-4 gap-3" $gap={24}>
-        <QuestionCardBlock className="flex-grow-1" $gap={24}>
-          <CardTitle>Сесію завершено!</CardTitle>
-          <CardBody className="">
-            <LabelValue label="Етап:">
-              <TextBody $label $color={COLORS.accent}>
-                {testSessionMock.stage}
-              </TextBody>
-            </LabelValue>
-            <span className="d-flex gap-2 align-items-center ">
-              <StudyQuestionCardIcon size={28} color={COLORS.secondaryDark} />
-              <TextBody $color={COLORS.text}>{testSessionMock.moduleTitle}</TextBody>
-            </span>
-          </CardBody>
+        <QuestionCardBlock ref={questionCardRef} className="flex-grow-1" $gap={24}>
+          <span className="w-100 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <CardTitle>Сесію завершено!</CardTitle>
+            <Button
+              type="button"
+              $type="large"
+              width="auto"
+              $brRadius={'12'}
+              $brColor={COLORS.primary}
+              $bgColor={COLORS.primaryShadow}
+              $txtColor={COLORS.text}
+              onClick={() => navigate(`/student/study-plan?course=${topic?.course_id}`)}
+            >
+              <ExitIcon color="currentColor" size={18} />
+              <TextBody $medium>Повернутись до курсу</TextBody>
+            </Button>
+          </span>
           <CardBody className="flex-column">
             <LabelValue label="Ваш результат:">
               <span className="d-flex gap-2 align-items-center">
-                <TextBody
-                  $medium
-                  $color={getColorByPercentage(testQuizSession.results.scorePercentage)}
-                >
-                  {testQuizSession.results.scorePercentage}% правильних відповідей
+                <TextBody $medium $color={getColorByPercentage(stats.scorePercentage)}>
+                  {stats.scorePercentage}% правильних відповідей
                 </TextBody>
-                {testQuizSession.results.scorePercentage === 100 && (
+                {stats.scorePercentage === 100 && (
                   <DoneIcon size={28} color={COLORS.status.success} />
                 )}
               </span>
             </LabelValue>
             <LabelValue label="Правильних відповідей:">
-              <span className="d-flex gap-2 align-items-center">
-                <TextBody $medium>
-                  {testQuizSession.results.correctAnswers}/{testQuizSession.results.totalQuestions}
-                </TextBody>
-                {testQuizSession.results.scorePercentage === 100 && (
-                  <DoneIcon size={28} color={COLORS.status.success} />
-                )}
-              </span>
+              <TextBody $medium>
+                {stats.correctAnswers}/{stats.totalQuestions}
+              </TextBody>
             </LabelValue>
             <LabelValue label="Помилки:">
               <span className="d-flex gap-2 align-items-center">
-                <TextBody $medium>{testQuizSession.results.errorsCount}</TextBody>
-                {testQuizSession.results.errorsCount === 0 && (
-                  <DoneIcon size={28} color={COLORS.status.success} />
-                )}
+                <TextBody $medium>{stats.errorsCount}</TextBody>
+                {stats.errorsCount === 0 && <DoneIcon size={28} color={COLORS.status.success} />}
               </span>
             </LabelValue>
             <LabelValue label="Пропущено:">
-              <span className="d-flex gap-2 align-items-center">
-                <TextBody $medium>{testQuizSession.results.skippedCount}</TextBody>
-                {testQuizSession.results.errorsCount === 0 && (
-                  <DoneIcon size={28} color={COLORS.status.success} />
-                )}
-              </span>
+              <TextBody $medium>{stats.skippedCount}</TextBody>
             </LabelValue>
           </CardBody>
-          <StageCard>
-            <StageInfo>
-              <TextBody $label>{testQuizSession.nextStage.title}</TextBody>
 
-              <span>
-                <TextBody>{testQuizSession.nextStage.module}</TextBody>
-                <TextBody>—</TextBody>
-                <TextBody $medium>{testQuizSession.nextStage.type}</TextBody>
-              </span>
-            </StageInfo>
-
-            <Button
-              $type="large"
-              width=""
-              $bgColor={'transparent'}
-              $txtColor={COLORS.secondary}
-              $brColor={COLORS.secondary}
-              $brWidth={'2'}
-              $iconSize={20}
-              //   onClick={() => {
-              //     if (item.status === StudyStatusEnum.IN_PROGRESS)
-              //       navigate('/student/study-session/studying');
-              //   }}
-            >
-              <span className="d-flex gap-2 align-items-center">
-                <CalendarIcon color={COLORS.secondary} />
-                <TextBody $medium>{testQuizSession.nextStage.schedule}</TextBody>
-              </span>
-            </Button>
-          </StageCard>
+          {nextStage && (
+            <StageCard>
+              <StageInfo>
+                <TextBody $label>День {nextStage.day}</TextBody>
+                <span>
+                  <TextBody>{nextStage.module}</TextBody>
+                  <TextBody>—</TextBody>
+                  <TextBody $medium>{StudyTypeEnumCode[nextStage.type]}</TextBody>
+                </span>
+              </StageInfo>
+            </StageCard>
+          )}
         </QuestionCardBlock>
-        <ErrorsBlock $bgColor={COLORS.lighterBg}>
-          <span className="d-flex gap-2 align-items-end">
-            <CancelIcon color={COLORS.status.error} />
-            <CardTitle>Ваші помилки</CardTitle>
-          </span>
-          <div data-class="error-items" className="d-flex">
-            {testQuizSession.errors.map((item, i) => (
-              <ErrorItem key={i} {...item} />
-            ))}
-          </div>
-        </ErrorsBlock>
+
+        {stats.errors.length > 0 && (
+          <ErrorsBlock
+            $bgColor={COLORS.lighterBg}
+            style={{ height: matchedHeight ?? 372, paddingRight: '8px' }}
+          >
+            <span className="d-flex gap-2 align-items-end">
+              <CancelIcon color={COLORS.status.error} />
+              <CardTitle>Ваші помилки</CardTitle>
+            </span>
+            <div data-class="error-items" className="d-flex">
+              {stats.errors.map((item, i) => (
+                <ErrorItem key={i} {...item} />
+              ))}
+            </div>
+          </ErrorsBlock>
+        )}
       </BodyTable>
     </AppLayout>
   );
@@ -130,6 +164,8 @@ export default function StudyingResult() {
 
 export const ErrorsBlock = styled(BasicBlock)<{ $titleColor?: string }>`
   width: 35%;
+  min-height: 0;
+  overflow: hidden;
   background-color: ${COLORS.lighterBg};
   border-radius: 24px;
   ${basicShadow};
@@ -143,6 +179,10 @@ export const ErrorsBlock = styled(BasicBlock)<{ $titleColor?: string }>`
   div[data-class='error-items'] {
     flex-direction: column;
     gap: 24px;
+    overflow-y: auto;
+    min-height: 0;
+    flex: 1;
+    padding-right: 12px;
   }
 
   ${media(1250)} {
@@ -155,17 +195,22 @@ export const ErrorsBlock = styled(BasicBlock)<{ $titleColor?: string }>`
     width: 100%;
 
     div[data-class='error-items'] {
-      flex-direction: row;
-      flex-wrap: wrap;
-      flex: 1 0 45%;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      flex: 1 0 100%;
       padding: 8px;
+
+      ${ErrorItemWrapper} {
+        max-width: 100%;
+        border-bottom: 1px solid ${COLORS.primaryShadow};
+      }
     }
   }
 
   @media (max-width: 815px) {
     div[data-class='error-items'] {
       flex-direction: column;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       flex: 1 0 100%;
       padding: 8px;
     }

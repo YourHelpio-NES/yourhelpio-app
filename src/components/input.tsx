@@ -1,18 +1,23 @@
-import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import {
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { InputTypeEnum } from '../assets/shared/constants/input';
 import { fontType, SmallText, TextBody } from '../assets/styles/typography';
 import styled from 'styled-components';
 import { PasswordIcon } from '../assets/images/icons/password-icon';
 import { COLORS } from '../assets/styles/colors';
 
-interface InputType {
+interface InputType extends Omit<ComponentPropsWithoutRef<'input'>, 'value' | 'onChange' | 'type'> {
   value: string;
-  setValue: Dispatch<SetStateAction<string>>;
+  setValue: (value: string) => void;
   placeholder?: string;
   label?: string;
   errorText?: string;
   type: InputTypeEnum;
-  onBlur?: () => void;
 }
 
 export default function Input({
@@ -23,6 +28,7 @@ export default function Input({
   errorText,
   type,
   onBlur,
+  onKeyDown,
 }: InputType) {
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
@@ -46,6 +52,7 @@ export default function Input({
             setValue(e.target.value);
           }}
           onBlur={onBlur}
+          onKeyDown={onKeyDown}
           autoComplete={type.includes(InputTypeEnum.PASSWORD) ? 'current-password' : type}
         />
         {type.includes(InputTypeEnum.PASSWORD) && (
@@ -84,6 +91,14 @@ export const InputStyle = styled.span`
       caret-color: ${COLORS.text};
       ${fontType};
       ${TextBody.componentStyle.rules};
+
+      &::-ms-reveal {
+        display: none;
+      }
+
+      &::-ms-clear {
+        display: none;
+      }
     }
 
     svg {
@@ -132,7 +147,7 @@ export const TextareaStyle = styled.textarea`
   width: 100%;
   max-height: none;
   overflow-y: hidden;
-  resize: none;
+  /* resize: none; */
   border: 1px solid ${COLORS.secondary};
   padding: 10px 20px;
   border-radius: 32px;

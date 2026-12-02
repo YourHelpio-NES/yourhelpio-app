@@ -24,7 +24,7 @@ export const STEPS_CREATE_COURSE: StepCreating[] = [
     name: 'Крок 02',
     description: 'Теми, які входитимуть до курсу',
     title: 'Теми курсу',
-    subTitle: 'Додайте теми, які входитимуть до курсу',
+    subTitle: 'Додайте теми вручну або продовжте без них',
     status: StepStatusEnum.PENDING,
     path: 'topics',
   },

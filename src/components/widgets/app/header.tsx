@@ -11,10 +11,12 @@ import { COLORS } from '../../../assets/styles/colors';
 import { BREAKPOINTS, media } from '../../../assets/styles/breakpoints';
 import { BurgerIcon } from '../../../assets/images/icons/burger-icon';
 import { NotificationIcon } from '../../../assets/images/icons/notification-icon';
-import { UserProfileDropdown } from '../../profile-dropdown';
+import { UserIcon } from '../../../assets/images/icons/user';
+import { UserProfileLink } from '../../profile-dropdown';
 import { FileIcon } from '../../../assets/images/icons/file-icon';
 import { useAuthStore } from '../../../store/auth.store';
-import { roles } from '../../../assets/shared/constants/roles';
+import { useNotifications } from '../../../assets/shared/hooks/useNotifications';
+import { UserRoleEnum } from '../../../api/auth/auth.type';
 
 export default function Header({
   isBurger,
@@ -30,19 +32,24 @@ export default function Header({
     (key) => location.pathname.includes(key)
   ) as (PanelItemTeacherEnum | PanelItemStudentEnum) | undefined;
 
-  const logout = useAuthStore((state) => state.logout);
-
   const user = useAuthStore((state) => state.user!);
 
   const navigate = useNavigate();
+  const { data: notifications } = useNotifications();
+  const unreadCount = notifications?.pages[0]?.unread_count ?? 0;
+  const notificationPath =
+    user.role === UserRoleEnum.TEACHER ? '/teacher/notifications' : '/student/notifications';
 
+  const profilePath = `/${user.role}/profile`;
   const active = currentPathItem
     ? isRoleTeacher
       ? panelTeacherItems[currentPathItem as PanelItemTeacherEnum]
       : panelStudentItems[currentPathItem as PanelItemStudentEnum]
-    : location.pathname.includes('notifications')
-      ? { name: 'Сповіщення', icon: FileIcon }
-      : (isRoleTeacher ? panelTeacherItems : panelStudentItems).dashboard;
+    : location.pathname === profilePath
+      ? { name: 'Профіль', icon: UserIcon }
+      : location.pathname.includes('notifications')
+        ? { name: 'Сповіщення', icon: FileIcon }
+        : (isRoleTeacher ? panelTeacherItems : panelStudentItems).dashboard;
   return (
     <HeaderStyle>
       {isBurger && (
@@ -59,33 +66,33 @@ export default function Header({
         <CardTitle>{active.name}</CardTitle>
       </HeaderTitle>
       <HeaderTitle>
-        <span onClick={() => navigate('/student/notifications')}>
+        <IconButton
+          type="button"
+          aria-label={unreadCount ? `Сповіщення. Непрочитаних: ${unreadCount}` : 'Сповіщення'}
+          onClick={() => navigate(notificationPath)}
+        >
           <NotificationIcon
             color={location.pathname.includes('notifications') ? COLORS.accent : COLORS.text}
             size={28}
-            isItems
+            isItems={unreadCount > 0}
           />
-        </span>
-        <UserProfileDropdown
-          user={{
-            firstName: user.full_name.split(' ')[0],
-            fullName: user.full_name,
-            email: user.email,
-            role: roles.find((x) => x.value === user.role)?.label ?? roles[0].label,
-          }}
-          onLogout={() => {
-            logout();
-          }}
+        </IconButton>
+        <UserProfileLink
+          firstName={user.full_name.trim().split(/\s+/)[0] || 'Профіль'}
+          profilePath={profilePath}
         />
       </HeaderTitle>
     </HeaderStyle>
   );
 }
 
-const BurgerButton = styled.button`
+const IconButton = styled.button`
   background-color: transparent;
   border: none;
   padding: 0;
+`;
+
+const BurgerButton = styled(IconButton)`
   margin: 0;
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;

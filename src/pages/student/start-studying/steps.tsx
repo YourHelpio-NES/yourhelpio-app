@@ -1,16 +1,25 @@
+import { useSearchParams } from 'react-router-dom';
 import { StudyQuestionCardIcon } from '../../../assets/images/icons/study-question-card-icon';
-import { testSessionMock } from '../../../assets/shared/data/test-session';
 import { useTestSession } from '../../../assets/shared/hooks/useSession';
 import { COLORS } from '../../../assets/styles/colors';
 import { TextBody } from '../../../assets/styles/typography';
 import { BasicBlock } from '../../../components/blocks';
 import { QuestionCard } from '../../../components/question-card';
 import { LinkTitle } from '../../../components/title-section';
-import { LabelValue } from '../../../components/topic-details-content';
 import AppLayout from '../../../components/widgets/app/layout';
+import { QuestionTimer } from '../../../components/question-timer';
+import { useTopicDetailsStudent } from '../../../assets/shared/hooks/useTopicDetails';
+import { useEffect } from 'react';
 
 export default function StudyingStep() {
+  const [searchParams] = useSearchParams();
+  const topicId = searchParams.get('topicId');
+
   const {
+    isLoading,
+    isEmpty,
+    nextReviewAt,
+    questions,
     currentQuestion,
     currentIndex,
     setCurrentIndex,
@@ -25,24 +34,55 @@ export default function StudyingStep() {
     pendingAction,
     setPendingAction,
     confirmLastAction,
-  } = useTestSession(testSessionMock);
+    timerFormatted,
+    timerSecondsLeft,
+  } = useTestSession(Number(topicId));
+
+  const { topic, isLoading: topicLoader, fetchTopic } = useTopicDetailsStudent();
+
+  useEffect(() => {
+    if (topicId) {
+      void fetchTopic(Number(topicId));
+    }
+  }, [topicId, fetchTopic]);
+
+  if (isLoading || topicLoader) {
+    return (
+      <AppLayout>
+        <TextBody>Завантаження...</TextBody>
+      </AppLayout>
+    );
+  }
+
+  if (isEmpty) {
+    return (
+      <AppLayout loadingState={isLoading || topicLoader}>
+        <BasicBlock>
+          <TextBody>
+            {nextReviewAt
+              ? `Сесія на сьогодні вже пройдена. Наступна — ${new Date(nextReviewAt).toLocaleDateString('uk-UA')}`
+              : 'На сьогодні завдань немає'}
+          </TextBody>
+        </BasicBlock>
+      </AppLayout>
+    );
+  }
 
   return (
-    <AppLayout>
+    <AppLayout loadingState={isLoading || topicLoader}>
       <BasicBlock width="100%">
         <BasicBlock $bgColor="transparent" $gap={12}>
-          <LinkTitle
-            firstTitle={'topicDetailsMock.title[0]'}
-            secondTitle={'topicDetailsMock.title[1]'}
-          />
-          <LabelValue label="Етап:">
-            <TextBody $label $color={COLORS.accent}>
-              {testSessionMock.stage}
-            </TextBody>
-          </LabelValue>
-          <span className="d-flex gap-2 align-items-center">
-            <StudyQuestionCardIcon size={28} color={COLORS.secondaryDark} />
-            <TextBody $color={COLORS.text}>{testSessionMock.moduleTitle}</TextBody>
+          <LinkTitle firstTitle={`Тема «${topic?.title}»`} />
+          <span className="d-flex gap-2 align-items-center justify-content-between">
+            <span className="d-flex gap-2 align-items-center">
+              <StudyQuestionCardIcon size={28} color={COLORS.secondaryDark} />
+              <TextBody $color={COLORS.text}>
+                Питання {currentIndex + 1} з {totalQuestions}
+              </TextBody>
+            </span>
+            {timerSecondsLeft != 0 && (
+              <QuestionTimer formatted={timerFormatted} secondsLeft={timerSecondsLeft} />
+            )}
           </span>
         </BasicBlock>
 
@@ -53,7 +93,7 @@ export default function StudyingStep() {
           totalQuestions={totalQuestions}
           answer={currentAnswer}
           setAnswer={setCurrentAnswer}
-          statuses={testSessionMock.questions.map((q) => getQuestionStatus(q.id))}
+          statuses={questions.map((q) => getQuestionStatus(q.id))}
           onSubmit={handleSubmit}
           onSkip={handleSkip}
           onBack={handleBack}

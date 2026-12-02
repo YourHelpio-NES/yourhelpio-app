@@ -1,49 +1,68 @@
-import { Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useParams } from 'react-router-dom';
 import { detailsTabs } from '../../../../assets/shared/constants/details-course';
 import { COLORS } from '../../../../assets/styles/colors';
 import { CardTitle, SubTitle, TextBody } from '../../../../assets/styles/typography';
 import { StyledTab, TabList } from '../../../../components/tabs-list';
 import AppLayout from '../../../../components/widgets/app/layout';
 import styled from 'styled-components';
+import { getErrorMessage } from '../../../../assets/shared/utils/getErrorMessage';
+import { Button } from '../../../../components/button';
 import { BasicBlock } from '../../../../components/blocks';
 import { BREAKPOINTS, media } from '../../../../assets/styles/breakpoints';
+import { useCourseDetailsTeacher } from '../../../../assets/shared/hooks/useCourseDetailsStudent';
 
 export default function MainDetailsCoursePage() {
-  console.log(location.pathname);
+  const { courseId } = useParams<{ courseId: string }>();
+  const id = Number(courseId);
+
+  const { course, isLoading, error, refetch } = useCourseDetailsTeacher(id);
+  if (!Number.isInteger(id) || id < 1) return <Navigate to="/teacher/courses/main" replace />;
+
+  if (isLoading) return <AppLayout loadingState />;
+
+  if (error && !course) {
+    return (
+      <AppLayout>
+        <TextBody role="alert">{getErrorMessage(error, 'Не вдалося завантажити курс.')}</TextBody>
+        <Button type="button" onClick={() => void refetch()}>
+          <TextBody>Спробувати ще раз</TextBody>
+        </Button>
+      </AppLayout>
+    );
+  }
+
+  if (course?.id !== id) {
+    return (
+      <AppLayout>
+        <TextBody>Курс не знайдено</TextBody>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
       <span className="d-flex flex-column gap-1">
         <TextBody $medium>Курс: </TextBody>
-        <SubTitle>Алгоритми проєктування</SubTitle>
+        <SubTitle>{course.title}</SubTitle>
       </span>
       <MainTabsBody $bgColor={COLORS.lighterBg}>
-        <TabList className="flex-grow-0 w-100 justify-content-between">
-          {detailsTabs.map((item) => {
-            // const isActive = location.pathname === `/teacher/courses/details/${item.link}`;
-            return (
-              <StyledTab
-                to={item.link}
-                key={JSON.stringify(item)}
-                className={`${(isActive: boolean) => (isActive ? 'active' : '')}`}
-                $color={COLORS.accent}
-              >
-                {({ isActive }) => (
-                  <>
-                    {item.icon({
-                      color: isActive ? COLORS.accent : COLORS.text,
-                      size: 24,
-                    })}
-                    <TextBody $medium>{item.title}</TextBody>
-                  </>
-                )}
-              </StyledTab>
-            );
-          })}
+        <TabList className="w-100 justify-content-between overflow-x-auto">
+          {detailsTabs.map((item) => (
+            <StyledTab to={item.link} key={item.link} $color={COLORS.accent}>
+              {({ isActive }) => (
+                <>
+                  {item.icon({ color: isActive ? COLORS.accent : COLORS.text, size: 24 })}
+                  <TextBody $medium className="text-nowrap">
+                    {item.title}
+                  </TextBody>
+                </>
+              )}
+            </StyledTab>
+          ))}
         </TabList>
 
         <BasicBlock data-type="main-block">
-          <Outlet />
+          <Outlet context={id} />
         </BasicBlock>
       </MainTabsBody>
     </AppLayout>

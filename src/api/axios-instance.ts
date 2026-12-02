@@ -11,7 +11,7 @@ export const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken;
 
-  if (token) {
+  if (token && config.url !== '/auth/login' && config.url !== '/auth/register') {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
@@ -21,8 +21,14 @@ axiosInstance.interceptors.request.use((config) => {
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      useAuthStore.getState().logout();
+    const { accessToken, logout } = useAuthStore.getState();
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      accessToken &&
+      error.config?.headers.get('Authorization') === `Bearer ${accessToken}`
+    ) {
+      logout();
     }
 
     return Promise.reject(error);

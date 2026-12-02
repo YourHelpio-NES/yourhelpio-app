@@ -44,7 +44,6 @@ export const useSystemRecommendation = (reviewItems: ReviewItem[]): SystemRecomm
   return useMemo(() => {
     if (reviewItems.length === 0) return null;
 
-    // пріоритет — найдовше прострочена тема
     const overdue = reviewItems.filter((i) => i.is_overdue);
     const target = overdue[0] ?? reviewItems[0];
 

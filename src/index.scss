@@ -14,3 +14,12 @@ h3,
 p {
   margin: 0;
 }
+:root[data-bs-theme='dark'] {
+  --helpio-background: #202523;
+  --helpio-text: #edf0ee;
+  --helpio-lighterBg: #2b322f;
+  --helpio-secondary: #a7b2ac;
+  --helpio-secondaryDark: #bac5bf;
+  --helpio-placeholder: #a0ada6;
+  --helpio-boxShadow: rgba(0, 0, 0, 0.38);
+}

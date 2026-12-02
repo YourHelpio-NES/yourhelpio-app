@@ -16,13 +16,6 @@ export const TabList = styled.div`
   ${basicShadow};
 
   ${media(BREAKPOINTS.ml)} {
-    overflow-x: auto;
-    scrollbar-width: none; /* Firefox */
-    -webkit-overflow-scrolling: touch;
-
-    &::-webkit-scrollbar {
-      display: none; /* Chrome/Safari */
-    }
   }
 
   ${media(BREAKPOINTS.sm)} {
@@ -73,13 +66,11 @@ export const StyledTab = styled(NavLink)<{ $color: string }>`
   }
 
   ${media(BREAKPOINTS.ml)} {
-    /* flex-grow: 0; */
     padding: 8px 16px;
     flex-shrink: 0;
     white-space: nowrap;
   }
 
-  /* На мобільному: ховаємо текст лейблу, лишаємо тільки іконку — компактний таб-бар */
   ${media(BREAKPOINTS.sm)} {
     padding: 10px;
     gap: 8px;
